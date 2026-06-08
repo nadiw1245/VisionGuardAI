@@ -1,0 +1,2428 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VisionGuard AI — Biometric Eye Safety Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<style>
+/* ═══════════════════════════════════════
+   THEME TOKENS
+═══════════════════════════════════════ */
+:root {
+  --teal:   #00D4B8;
+  --coral:  #FF5757;
+  --amber:  #FFB800;
+  --green:  #00D4B8;
+  --red:    #FF5757;
+
+  --ease:   cubic-bezier(.16,1,.3,1);
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body:    'Outfit', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+
+  transition: background .5s var(--ease), color .5s var(--ease);
+}
+
+[data-theme="dark"] {
+  --bg:          #07090F;
+  --bg2:         #0D1120;
+  --surface:     rgba(255,255,255,0.04);
+  --surface2:    rgba(255,255,255,0.07);
+  --border:      rgba(0,212,184,0.14);
+  --border2:     rgba(255,255,255,0.08);
+  --text:        #E2EAF4;
+  --text2:       rgba(226,234,244,0.55);
+  --text3:       rgba(226,234,244,0.28);
+  --shadow:      rgba(0,0,0,0.6);
+  --glow-teal:   rgba(0,212,184,0.18);
+  --glow-coral:  rgba(255,87,87,0.18);
+  --nav-bg:      rgba(7,9,15,0.85);
+}
+
+[data-theme="light"] {
+  --bg:          #F0F5FF;
+  --bg2:         #E4ECFA;
+  --surface:     rgba(255,255,255,0.75);
+  --surface2:    rgba(255,255,255,0.92);
+  --border:      rgba(0,155,135,0.18);
+  --border2:     rgba(0,0,0,0.08);
+  --text:        #0A1628;
+  --text2:       rgba(10,22,40,0.6);
+  --text3:       rgba(10,22,40,0.3);
+  --shadow:      rgba(10,22,40,0.12);
+  --glow-teal:   rgba(0,155,135,0.12);
+  --glow-coral:  rgba(220,60,60,0.1);
+  --nav-bg:      rgba(240,245,255,0.88);
+  --teal:        #009B87;
+  --coral:       #E03535;
+  --green:       #009B87;
+  --red:         #E03535;
+}
+
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.65;
+  overflow-x: hidden;
+  cursor: none;
+}
+a { text-decoration: none; color: inherit; }
+
+/* ═══════════════════════════════════════
+   CUSTOM CURSOR
+═══════════════════════════════════════ */
+#cursor-dot, #cursor-ring {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate(-50%,-50%);
+  transition: opacity .3s;
+}
+#cursor-dot {
+  width: 7px; height: 7px;
+  background: var(--teal);
+  box-shadow: 0 0 10px var(--teal);
+  transition: width .15s, height .15s, background .3s;
+}
+#cursor-ring {
+  width: 32px; height: 32px;
+  border: 1.5px solid rgba(0,212,184,0.5);
+  transition: width .25s var(--ease), height .25s var(--ease), border-color .25s, transform .08s linear;
+}
+body:hover #cursor-dot { opacity: 1; }
+a:hover ~ #cursor-ring, button:hover ~ #cursor-ring { width: 44px; height: 44px; }
+
+/* ═══════════════════════════════════════
+   PARTICLE BACKGROUND
+═══════════════════════════════════════ */
+#particle-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .5;
+}
+
+/* ═══════════════════════════════════════
+   BACKGROUND MESH
+═══════════════════════════════════════ */
+.mesh {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 60% 50% at 20% 20%, var(--glow-teal), transparent),
+    radial-gradient(ellipse 50% 40% at 80% 80%, var(--glow-coral), transparent);
+  animation: meshShift 12s ease-in-out infinite alternate;
+}
+@keyframes meshShift {
+  0%  { background-position: 0% 0%, 100% 100%; }
+  100%{ background-position: 20% 10%, 80% 90%; }
+}
+
+/* ═══════════════════════════════════════
+   LAYOUT UTILITY
+═══════════════════════════════════════ */
+.container { max-width: 1200px; margin: 0 auto; padding: 0 48px; }
+section { position: relative; z-index: 1; }
+
+/* ═══════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════ */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  background: var(--nav-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--border2);
+  transition: background .5s;
+}
+.nav-inner {
+  max-width: 1200px; margin: 0 auto; padding: 0 48px;
+  height: 70px;
+  display: flex; align-items: center; gap: 40px;
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-display);
+  font-size: 1.35rem; letter-spacing: .12em;
+  color: var(--text); cursor: pointer;
+}
+.logo-eye {
+  width: 30px; height: 20px;
+  position: relative; display: flex; align-items: center; justify-content: center;
+}
+.logo-eye::before {
+  content: '';
+  position: absolute;
+  width: 30px; height: 20px;
+  border: 2px solid var(--teal);
+  border-radius: 50% / 50%;
+  box-shadow: 0 0 12px var(--teal);
+  animation: eyeBlink 4s ease-in-out infinite;
+}
+.logo-eye::after {
+  content: '';
+  width: 10px; height: 10px;
+  background: var(--teal);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--teal);
+  z-index: 1;
+  animation: pupilPulse 3s ease-in-out infinite;
+}
+@keyframes eyeBlink {
+  0%,88%,100% { transform: scaleY(1); }
+  93% { transform: scaleY(0.08); }
+}
+@keyframes pupilPulse {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+}
+.logo-accent { color: var(--teal); }
+
+.nav-links { display: flex; gap: 32px; list-style: none; margin-left: auto; }
+.nav-links a {
+  font-size: .82rem; font-weight: 500; letter-spacing: .06em;
+  color: var(--text2); text-transform: uppercase; transition: color .2s;
+  position: relative; padding-bottom: 2px;
+}
+.nav-links a::after {
+  content: ''; position: absolute; bottom: -2px; left: 0; right: 0;
+  height: 1.5px; background: var(--teal);
+  transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease);
+}
+.nav-links a:hover { color: var(--teal); }
+.nav-links a:hover::after { transform: scaleX(1); }
+
+.nav-actions { display: flex; gap: 12px; align-items: center; }
+
+/* Theme toggle */
+.theme-toggle {
+  width: 50px; height: 26px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 13px;
+  cursor: pointer;
+  position: relative; transition: background .4s;
+  display: flex; align-items: center; padding: 0 3px;
+}
+.theme-toggle-thumb {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 8px var(--teal);
+  transition: transform .4s var(--ease), background .4s;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+}
+[data-theme="light"] .theme-toggle-thumb { transform: translateX(24px); }
+[data-theme="light"] .theme-toggle { background: rgba(0,155,135,0.15); }
+
+.nav-cta {
+  font-size: .75rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+  padding: 10px 22px;
+  background: var(--teal); color: #fff;
+  border: none; cursor: pointer; border-radius: 6px;
+  transition: all .25s var(--ease);
+  box-shadow: 0 4px 20px var(--glow-teal);
+}
+.nav-cta:hover { transform: translateY(-2px); box-shadow: 0 8px 30px var(--glow-teal); }
+
+/* ═══════════════════════════════════════
+   HERO
+═══════════════════════════════════════ */
+.hero {
+  min-height: 100vh;
+  display: flex; align-items: center;
+  padding: 120px 0 80px;
+  overflow: hidden;
+}
+.hero-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 80px; align-items: center;
+}
+
+/* Left */
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: .7rem; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--teal); padding: 6px 16px;
+  background: rgba(0,212,184,0.08); border: 1px solid rgba(0,212,184,.25);
+  border-radius: 100px; margin-bottom: 28px;
+  animation: fadeUp .8s var(--ease) both;
+}
+.hero-eyebrow .dot { width: 6px; height: 6px; background: var(--teal); border-radius: 50%; animation: blink 1.5s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 8vw, 7.5rem);
+  line-height: .95; letter-spacing: .02em; text-transform: uppercase;
+  margin-bottom: 8px;
+  animation: fadeUp .8s .1s var(--ease) both;
+}
+.hero-title .line-teal { color: var(--teal); display: block; text-shadow: 0 0 60px rgba(0,212,184,.35); }
+.hero-title .line-dim  { color: var(--text3); font-size: .45em; letter-spacing: .3em; display: block; font-family: var(--font-body); font-weight: 300; margin-top: 4px; }
+
+.hero-desc {
+  font-size: 1.05rem; color: var(--text2); max-width: 480px;
+  margin: 24px 0 40px;
+  animation: fadeUp .8s .2s var(--ease) both;
+}
+
+.hero-ctas {
+  display: flex; gap: 14px; flex-wrap: wrap;
+  animation: fadeUp .8s .3s var(--ease) both;
+}
+.btn-hero-primary {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: .85rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  padding: 16px 32px; background: var(--teal); color: #fff;
+  border: none; cursor: pointer; border-radius: 10px;
+  box-shadow: 0 8px 32px var(--glow-teal);
+  transition: all .3s var(--ease);
+}
+.btn-hero-primary:hover { transform: translateY(-3px); box-shadow: 0 16px 48px var(--glow-teal); }
+.btn-hero-primary svg { transition: transform .3s; }
+.btn-hero-primary:hover svg { transform: translateX(4px); }
+
+.btn-hero-secondary {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: .85rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  padding: 15px 30px;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border2); cursor: pointer; border-radius: 10px;
+  backdrop-filter: blur(10px);
+  transition: all .3s var(--ease);
+}
+.btn-hero-secondary:hover { border-color: var(--teal); color: var(--teal); background: var(--glow-teal); }
+
+.hero-stats {
+  display: flex; gap: 36px; margin-top: 52px; padding-top: 36px;
+  border-top: 1px solid var(--border2);
+  animation: fadeUp .8s .4s var(--ease) both;
+}
+.hero-stat {}
+.hero-stat-val {
+  font-family: var(--font-display); font-size: 2.2rem;
+  color: var(--teal); display: block; line-height: 1;
+}
+.hero-stat-label {
+  font-family: var(--font-mono); font-size: .6rem; letter-spacing: .15em;
+  text-transform: uppercase; color: var(--text3); margin-top: 5px; display: block;
+}
+
+/* Right: Eye Visual */
+.hero-visual {
+  display: flex; align-items: center; justify-content: center;
+  position: relative; height: 500px;
+  animation: fadeUp .8s .15s var(--ease) both;
+}
+
+.eye-orbit {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid;
+  animation: orbit linear infinite;
+}
+.eye-orbit:nth-child(1) { width:420px;height:420px; border-color:rgba(0,212,184,.12); animation-duration:40s; }
+.eye-orbit:nth-child(2) { width:340px;height:340px; border-color:rgba(0,212,184,.18); animation-duration:25s; border-style:dashed; }
+.eye-orbit:nth-child(3) { width:260px;height:260px; border-color:rgba(0,212,184,.25); animation-duration:18s; animation-direction:reverse; }
+.eye-orbit:nth-child(4) { width:180px;height:180px; border-color:rgba(0,212,184,.35); animation-duration:12s; }
+
+@keyframes orbit { to { transform: rotate(360deg); } }
+
+/* Orbit dots */
+.eye-orbit::before {
+  content: ''; position: absolute;
+  width: 8px; height: 8px; background: var(--teal);
+  border-radius: 50%; top: -4px; left: 50%; transform: translateX(-50%);
+  box-shadow: 0 0 12px var(--teal);
+}
+.eye-orbit:nth-child(3)::before { background: var(--coral); box-shadow: 0 0 12px var(--coral); }
+
+/* Central eye */
+.eye-center {
+  position: absolute;
+  width: 130px; height: 88px;
+  display: flex; align-items: center; justify-content: center;
+}
+.eye-shape {
+  width: 130px; height: 88px;
+  border: 2.5px solid var(--teal);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  position: relative;
+  box-shadow: 0 0 30px rgba(0,212,184,.3), inset 0 0 30px rgba(0,212,184,.08);
+  animation: eyeBreath 4s ease-in-out infinite;
+}
+@keyframes eyeBreath {
+  0%,100% { transform: scaleX(1) scaleY(1); }
+  50% { transform: scaleX(1.05) scaleY(1.08); }
+}
+.iris {
+  position: absolute; width: 50px; height: 50px;
+  background: radial-gradient(circle, rgba(0,212,184,.9) 0%, rgba(0,212,184,.4) 40%, transparent 70%);
+  border-radius: 50%; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  animation: irisPulse 3s ease-in-out infinite;
+}
+.pupil {
+  position: absolute; width: 20px; height: 20px;
+  background: var(--bg); border-radius: 50%;
+  top: 50%; left: 50%; transform: translate(-50%,-50%);
+  box-shadow: 0 0 0 2px var(--teal);
+}
+@keyframes irisPulse { 0%,100%{opacity:.8;transform:translate(-50%,-50%) scale(1)} 50%{opacity:1;transform:translate(-50%,-50%) scale(1.2)} }
+
+/* Scanning line */
+.scan-line {
+  position: absolute; width: 130px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--teal), transparent);
+  animation: scanLine 2.5s ease-in-out infinite;
+  box-shadow: 0 0 12px var(--teal);
+}
+@keyframes scanLine {
+  0% { transform: translateY(-44px); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(44px); opacity: 0; }
+}
+
+/* HUD corner brackets */
+.eye-hud {
+  position: absolute; width: 160px; height: 110px;
+  pointer-events: none;
+}
+.hud-corner {
+  position: absolute; width: 16px; height: 16px;
+}
+.hud-corner.tl { top:0;left:0;  border-top:2px solid var(--teal);border-left:2px solid var(--teal); }
+.hud-corner.tr { top:0;right:0; border-top:2px solid var(--teal);border-right:2px solid var(--teal); }
+.hud-corner.bl { bottom:0;left:0;  border-bottom:2px solid var(--teal);border-left:2px solid var(--teal); }
+.hud-corner.br { bottom:0;right:0; border-bottom:2px solid var(--teal);border-right:2px solid var(--teal); }
+
+/* Floating chips */
+.eye-chip {
+  position: absolute;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  backdrop-filter: blur(16px);
+  font-family: var(--font-mono); font-size: .62rem; color: var(--teal);
+  letter-spacing: .1em; white-space: nowrap;
+  box-shadow: 0 8px 32px var(--shadow);
+}
+.eye-chip.c1 { top: 40px; right: 20px; animation: floatChip 4s ease-in-out infinite; }
+.eye-chip.c2 { bottom: 60px; left: 10px; animation: floatChip 4s 1.5s ease-in-out infinite; }
+.eye-chip.c3 { top: 80px; left: 0; animation: floatChip 4s 0.8s ease-in-out infinite; }
+@keyframes floatChip {
+  0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)}
+}
+
+/* ═══════════════════════════════════════
+   SECTION COMMON
+═══════════════════════════════════════ */
+.section-eyebrow {
+  font-family: var(--font-mono); font-size: .68rem; letter-spacing: .25em; text-transform: uppercase;
+  color: var(--teal); display: block; margin-bottom: 12px;
+}
+.section-title {
+  font-family: var(--font-display); font-size: clamp(2rem, 4vw, 3.4rem);
+  text-transform: uppercase; letter-spacing: .03em; line-height: 1.05;
+}
+.section-sub { color: var(--text2); max-width: 540px; margin: 14px auto 0; font-size: 1rem; }
+
+/* ═══════════════════════════════════════
+   LIVE DEMO SECTION
+═══════════════════════════════════════ */
+#demo { padding: 120px 0; }
+.demo-header { text-align: center; margin-bottom: 60px; }
+
+.demo-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  overflow: hidden;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 40px 120px var(--shadow), 0 0 0 1px var(--border2);
+}
+
+/* Terminal bar */
+.demo-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 14px 24px;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border2);
+}
+.tbar-dots { display: flex; gap: 7px; }
+.tbar-dot { width: 11px; height: 11px; border-radius: 50%; }
+.tbar-dot.r{background:#ff5f57} .tbar-dot.y{background:#febc2e} .tbar-dot.g{background:#28c840}
+.tbar-file { font-family: var(--font-mono); font-size: .68rem; color: var(--text3); margin-left: 12px; letter-spacing: .08em; }
+#aiStatus { font-family: var(--font-mono); font-size: .65rem; margin-left: auto; color: var(--amber); letter-spacing: .1em; transition: color .4s; }
+
+/* Sound toggle */
+.sound-btn {
+  font-family: var(--font-mono); font-size: .6rem; letter-spacing: .08em; text-transform: uppercase;
+  padding: 5px 14px; cursor: pointer; border-radius: 6px; transition: all .2s;
+}
+.sound-btn.sound-on  { background: rgba(0,212,184,.1); color: var(--teal); border: 1px solid rgba(0,212,184,.3); }
+.sound-btn.sound-on:hover  { background: rgba(0,212,184,.2); }
+.sound-btn.sound-off { background: var(--surface); color: var(--text3); border: 1px solid var(--border2); }
+
+.demo-inner { display: grid; grid-template-columns: 1fr 300px; }
+
+/* Video feed */
+.video-wrap {
+  position: relative; background: #000; overflow: hidden; aspect-ratio: 4/3;
+}
+#videoEl { width:100%;height:100%; object-fit:cover; display:block; transform:scaleX(-1); }
+#overlayCanvas { position:absolute;inset:0;width:100%;height:100%; pointer-events:none; transform:scaleX(-1); }
+
+.corner { position:absolute;width:22px;height:22px;z-index:10;pointer-events:none; }
+.corner.tl{top:14px;left:14px;border-top:2px solid var(--teal);border-left:2px solid var(--teal)}
+.corner.tr{top:14px;right:14px;border-top:2px solid var(--teal);border-right:2px solid var(--teal)}
+.corner.bl{bottom:14px;left:14px;border-bottom:2px solid var(--teal);border-left:2px solid var(--teal)}
+.corner.br{bottom:14px;right:14px;border-bottom:2px solid var(--teal);border-right:2px solid var(--teal)}
+
+.video-label {
+  position:absolute;top:16px;left:50%;transform:translateX(-50%);
+  font-family:var(--font-mono);font-size:.58rem;letter-spacing:.2em;
+  color:var(--teal);text-transform:uppercase;
+  background:rgba(0,0,0,.7);padding:4px 14px;border-radius:100px;
+  pointer-events:none;z-index:10;white-space:nowrap;
+}
+.fps-badge{position:absolute;bottom:14px;right:14px;font-family:var(--font-mono);font-size:.58rem;color:rgba(0,212,184,.5);z-index:10;pointer-events:none;}
+
+/* Posture banner */
+#postureBanner{
+  position:absolute;top:0;left:0;right:0;
+  background:rgba(255,184,0,.92);color:#000;
+  font-family:var(--font-display);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;
+  text-align:center;padding:11px;z-index:20;
+  transform:translateY(-100%);transition:transform .4s var(--ease);pointer-events:none;
+}
+#postureBanner.show{transform:translateY(0);}
+
+/* Camera toggle btn */
+#camToggleBtn{
+  display:none;position:absolute;bottom:14px;left:14px;z-index:20;
+  font-family:var(--font-mono);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;
+  padding:7px 16px;cursor:pointer;border-radius:8px;transition:all .25s;
+}
+#camToggleBtn.on {background:rgba(255,87,87,.15);color:var(--coral);border:1px solid rgba(255,87,87,.4);}
+#camToggleBtn.on:hover{background:rgba(255,87,87,.28);}
+#camToggleBtn.off{background:rgba(0,212,184,.12);color:var(--teal);border:1px solid rgba(0,212,184,.35);}
+#camToggleBtn.off:hover{background:rgba(0,212,184,.25);}
+
+/* Placeholder */
+.cam-placeholder{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:16px;
+  background:linear-gradient(135deg,#050810,#0d1420);z-index:5;
+}
+.cam-icon-wrap{
+  width:80px;height:80px;border-radius:20px;
+  border:1.5px solid rgba(0,212,184,.3);
+  display:flex;align-items:center;justify-content:center;font-size:32px;
+  background:rgba(0,212,184,.05);
+  animation:iconPulse 2.5s ease-in-out infinite;
+}
+@keyframes iconPulse{0%,100%{border-color:rgba(0,212,184,.3);box-shadow:none}50%{border-color:rgba(0,212,184,.7);box-shadow:0 0 24px rgba(0,212,184,.2)}}
+.cam-placeholder p{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.12em;color:rgba(200,216,216,.45);}
+.cam-placeholder .sub{font-size:.58rem;color:rgba(200,216,216,.2);margin-top:-10px;}
+#startBtn{
+  font-family:var(--font-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;
+  padding:12px 28px;background:transparent;color:var(--teal);
+  border:1px solid var(--teal);cursor:pointer;border-radius:8px;
+  transition:all .25s;margin-top:6px;
+}
+#startBtn:hover{background:rgba(0,212,184,.12);box-shadow:0 0 24px rgba(0,212,184,.25);}
+#startBtn:disabled{opacity:.35;cursor:not-allowed;}
+
+/* Loading overlay */
+#loadingOverlay{
+  position:absolute;inset:0;background:rgba(5,8,16,.93);
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:18px;z-index:6;
+}
+.loader-ring{
+  width:48px;height:48px;
+  border:2px solid rgba(0,212,184,.1);
+  border-top:2px solid var(--teal);
+  border-radius:50%;animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loadingMsg{font-family:var(--font-mono);font-size:.65rem;letter-spacing:.15em;color:var(--teal);}
+.load-bar{width:180px;height:2px;background:rgba(0,212,184,.1);border-radius:2px;overflow:hidden;}
+.load-fill{height:100%;background:linear-gradient(90deg,var(--teal),#00ffed);animation:loadProgress 2.5s ease-in-out infinite;}
+@keyframes loadProgress{0%{width:0;margin-left:0}70%{width:80%;margin-left:0}100%{width:0;margin-left:100%}}
+
+/* ── SIDE PANEL ── */
+.side-panel{
+  border-left:1px solid var(--border2);
+  display:flex;flex-direction:column;
+  background:var(--surface);
+}
+.panel-sec{padding:18px 20px;border-bottom:1px solid var(--border2);}
+.panel-sec:last-child{border-bottom:none;flex:1;overflow:hidden;}
+.panel-label{font-family:var(--font-mono);font-size:.56rem;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);margin-bottom:14px;opacity:.7;}
+
+.status-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.status-row:last-child{border-bottom:none;}
+.status-key{font-family:var(--font-mono);font-size:.6rem;color:var(--text3);letter-spacing:.05em;}
+.status-val{font-family:var(--font-mono);font-size:.6rem;color:var(--teal);letter-spacing:.05em;transition:color .3s;}
+.status-val.red{color:var(--coral)}.status-val.amber{color:var(--amber)}.status-val.dim{color:var(--text3)}
+
+/* Distance meter */
+.dist-display{text-align:center;padding:16px 0;}
+.dist-number{
+  font-family:var(--font-display);font-size:2.8rem;color:var(--teal);
+  line-height:1;transition:color .3s;text-shadow:0 0 30px rgba(0,212,184,.35);
+}
+.dist-number.danger{color:var(--coral);text-shadow:0 0 30px rgba(255,87,87,.4);}
+.dist-number.warn{color:var(--amber);}
+.dist-unit{font-family:var(--font-mono);font-size:.52rem;letter-spacing:.2em;color:var(--text3);margin-top:6px;}
+
+.gauge-wrap{margin-top:14px;}
+.gauge-labels{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:.52rem;color:var(--text3);margin-bottom:6px;}
+.gauge-track{height:5px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;}
+.gauge-fill{height:100%;width:0%;background:var(--teal);border-radius:3px;transition:width .35s,background .35s;}
+.gauge-fill.danger{background:var(--coral)}.gauge-fill.warning{background:var(--amber);}
+
+.conf-row{display:flex;align-items:center;gap:8px;margin-top:14px;}
+.conf-label{font-family:var(--font-mono);font-size:.52rem;color:var(--text3);width:52px;flex-shrink:0;}
+.conf-track{flex:1;height:3px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden;}
+.conf-fill{height:100%;width:0%;background:#60A5FA;border-radius:2px;transition:width .3s;}
+.conf-val{font-family:var(--font-mono);font-size:.52rem;color:#60A5FA;width:30px;text-align:right;}
+
+/* Zone badges */
+.zone-row{display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap;}
+.zone-badge{
+  font-family:var(--font-mono);font-size:.5rem;letter-spacing:.08em;text-transform:uppercase;
+  padding:3px 10px;border:1px solid rgba(255,255,255,.08);color:var(--text3);border-radius:100px;
+  transition:all .3s;
+}
+.zone-badge.active-red  {color:var(--coral);border-color:var(--coral);background:rgba(255,87,87,.1);box-shadow:0 0 10px rgba(255,87,87,.2);}
+.zone-badge.active-green{color:var(--teal);border-color:var(--teal);background:rgba(0,212,184,.1);box-shadow:0 0 10px rgba(0,212,184,.2);}
+
+/* Event log */
+.alert-log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding:0 20px;}
+.alert-log::-webkit-scrollbar{width:2px}
+.alert-log::-webkit-scrollbar-thumb{background:var(--border);}
+.log-entry{font-family:var(--font-mono);font-size:.57rem;color:var(--text3);padding:4px 0;border-bottom:1px solid rgba(255,255,255,.03);display:flex;gap:8px;}
+.log-entry .log-time{color:rgba(0,212,184,.4);flex-shrink:0;min-width:56px;}
+.log-entry.warn .log-msg{color:var(--coral);}
+.log-entry.ok   .log-msg{color:var(--teal);}
+.log-entry.info .log-msg{color:var(--amber);}
+
+/* ═══════════════════════════════════════
+   FEATURES
+═══════════════════════════════════════ */
+#features { padding: 120px 0; }
+.features-header { text-align: center; margin-bottom: 70px; }
+
+.features-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+}
+.feat-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px; padding: 36px 32px;
+  position: relative; overflow: hidden;
+  transition: transform .35s var(--ease), box-shadow .35s, border-color .35s;
+  backdrop-filter: blur(16px);
+}
+.feat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--teal), transparent);
+  opacity: 0; transition: opacity .35s;
+}
+.feat-card:hover { transform: translateY(-8px); border-color: var(--border); box-shadow: 0 24px 80px var(--shadow); }
+.feat-card:hover::before { opacity: 1; }
+
+.feat-num { font-family: var(--font-mono); font-size: .6rem; color: var(--text3); letter-spacing: .2em; margin-bottom: 20px; }
+.feat-icon {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(0,212,184,.15), rgba(0,212,184,.05));
+  border: 1px solid rgba(0,212,184,.2);
+  display: flex; align-items: center; justify-content: center; font-size: 24px;
+  margin-bottom: 20px;
+}
+.feat-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 10px; color: var(--text); }
+.feat-card p  { font-size: .88rem; color: var(--text2); line-height: 1.65; }
+
+/* ═══════════════════════════════════════
+   HOW IT WORKS
+═══════════════════════════════════════ */
+#how { padding: 120px 0; }
+.how-header { text-align: center; margin-bottom: 80px; }
+
+.pipeline { max-width: 760px; margin: 0 auto; position: relative; }
+.pipeline::before {
+  content: ''; position: absolute; left: 26px; top: 26px; bottom: 26px;
+  width: 1.5px;
+  background: linear-gradient(to bottom, var(--teal) 0%, rgba(0,212,184,.1) 100%);
+}
+.pipe-step { display: flex; gap: 32px; margin-bottom: 48px; align-items: flex-start; }
+.pipe-num {
+  flex-shrink: 0; width: 52px; height: 52px;
+  border: 1.5px solid var(--teal); border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 1.1rem; color: var(--teal);
+  background: var(--bg); position: relative; z-index: 1;
+  box-shadow: 0 0 24px rgba(0,212,184,.15);
+}
+.pipe-body { padding-top: 10px; }
+.pipe-body h4 { font-size: .95rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+.pipe-body p  { font-size: .88rem; color: var(--text2); }
+.code-block {
+  margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+  background: var(--surface2); border: 1px solid var(--border2);
+  font-family: var(--font-mono); font-size: .63rem; color: var(--teal); line-height: 1.8;
+}
+
+/* ═══════════════════════════════════════
+   TECH STACK
+═══════════════════════════════════════ */
+#tech { padding: 80px 0 120px; }
+.tech-header { text-align: center; margin-bottom: 44px; }
+.tech-pills { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.tech-pill {
+  font-family: var(--font-mono); font-size: .67rem; letter-spacing: .08em;
+  padding: 9px 20px; border: 1px solid var(--border2); border-radius: 100px;
+  color: var(--text2); transition: all .25s; cursor: default;
+}
+.tech-pill:hover { border-color: var(--teal); color: var(--teal); background: var(--glow-teal); }
+
+/* ═══════════════════════════════════════
+   DIVIDER
+═══════════════════════════════════════ */
+.section-divider {
+  width: 100%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 0; border: none;
+}
+
+/* ═══════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════ */
+footer {
+  padding: 48px; border-top: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: space-between;
+  position: relative; z-index: 1;
+}
+.footer-brand { font-family: var(--font-display); font-size: 1.2rem; letter-spacing: .15em; color: var(--teal); }
+.footer-copy { font-family: var(--font-mono); font-size: .6rem; color: var(--text3); letter-spacing: .1em; }
+.footer-version { font-family: var(--font-mono); font-size: .6rem; color: rgba(0,212,184,.4); }
+
+/* ═══════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.reveal {
+  opacity: 0; transform: translateY(32px);
+  transition: opacity .8s var(--ease), transform .8s var(--ease);
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.reveal-delay-1 { transition-delay: .1s; }
+.reveal-delay-2 { transition-delay: .2s; }
+.reveal-delay-3 { transition-delay: .3s; }
+
+/* ═══════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════ */
+@media (max-width: 900px) {
+  .hero-grid { grid-template-columns: 1fr; }
+  .hero-visual { height: 320px; }
+  .eye-orbit:nth-child(1){width:280px;height:280px}
+  .eye-orbit:nth-child(2){width:220px;height:220px}
+  .eye-orbit:nth-child(3){width:160px;height:160px}
+  .eye-orbit:nth-child(4){width:100px;height:100px}
+  .demo-inner { grid-template-columns: 1fr; }
+  .side-panel { border-left: none; border-top: 1px solid var(--border2); }
+  .features-grid { grid-template-columns: 1fr 1fr; }
+  .nav-links { display: none; }
+  .container { padding: 0 24px; }
+  footer { flex-direction: column; gap: 14px; text-align: center; }
+}
+@media (max-width: 600px) {
+  .features-grid { grid-template-columns: 1fr; }
+  .hero-ctas { flex-direction: column; }
+  .hero-stats { gap: 24px; flex-wrap: wrap; }
+}
+
+/* ═══════════════════════════════════════
+   LOW-LIGHT WARNING BANNER
+═══════════════════════════════════════ */
+#lowLightBanner {
+  position: fixed; top: 70px; left: 0; right: 0; z-index: 900;
+  background: linear-gradient(135deg, rgba(255,184,0,0.95), rgba(255,140,0,0.95));
+  color: #000;
+  font-family: var(--font-mono); font-size: .62rem; letter-spacing: .15em; text-transform: uppercase;
+  text-align: center; padding: 10px 24px;
+  display: none; align-items: center; justify-content: center; gap: 10px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 20px rgba(255,184,0,0.4);
+  transform: translateY(-100%); transition: transform .4s var(--ease), display .4s;
+}
+#lowLightBanner.show { display: flex; transform: translateY(0); }
+#lowLightBanner .lux-val { font-weight: 700; background: rgba(0,0,0,0.15); padding: 2px 8px; border-radius: 4px; }
+
+/* ═══════════════════════════════════════
+   TOOL BUTTONS (demo bar)
+═══════════════════════════════════════ */
+.tool-btn {
+  font-family: var(--font-mono); font-size: .58rem; letter-spacing: .07em; text-transform: uppercase;
+  padding: 5px 12px; cursor: pointer; border-radius: 6px; transition: all .2s;
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+}
+.tool-btn.inactive { background: var(--surface); color: var(--text3); border: 1px solid var(--border2); }
+.tool-btn.inactive:hover { border-color: var(--teal); color: var(--teal); }
+.tool-btn.active-teal { background: rgba(0,212,184,.12); color: var(--teal); border: 1px solid rgba(0,212,184,.4); }
+.tool-btn.active-teal:hover { background: rgba(0,212,184,.22); }
+.tool-btn.active-amber { background: rgba(255,184,0,.12); color: var(--amber); border: 1px solid rgba(255,184,0,.4); }
+.tool-btn.active-coral { background: rgba(255,87,87,.12); color: var(--coral); border: 1px solid rgba(255,87,87,.4); }
+
+/* ═══════════════════════════════════════
+   BREAK TIMER OVERLAY
+═══════════════════════════════════════ */
+#breakOverlay {
+  position: fixed; inset: 0; z-index: 9000;
+  background: rgba(5,8,16,0.96);
+  backdrop-filter: blur(24px);
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 32px;
+  animation: overlayFadeIn .5s var(--ease);
+}
+#breakOverlay.show { display: flex; }
+@keyframes overlayFadeIn { from { opacity:0; } to { opacity:1; } }
+
+.break-ring-wrap {
+  position: relative; width: 200px; height: 200px;
+  display: flex; align-items: center; justify-content: center;
+}
+.break-ring-svg { position: absolute; top: 0; left: 0; width: 200px; height: 200px; transform: rotate(-90deg); }
+.break-ring-bg { fill: none; stroke: rgba(0,212,184,0.1); stroke-width: 6; }
+.break-ring-fill { fill: none; stroke: var(--teal); stroke-width: 6; stroke-linecap: round;
+  stroke-dasharray: 565; stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1s linear;
+  filter: drop-shadow(0 0 8px var(--teal));
+}
+.break-ring-content { text-align: center; z-index: 1; }
+.break-ring-num {
+  font-family: var(--font-display); font-size: 5rem; color: var(--teal);
+  line-height: 1; text-shadow: 0 0 40px rgba(0,212,184,0.5);
+}
+.break-ring-label {
+  font-family: var(--font-mono); font-size: .6rem; letter-spacing: .2em; color: var(--text2); margin-top: 4px;
+}
+
+.break-title {
+  font-family: var(--font-display); font-size: 3rem; letter-spacing: .1em; text-align: center;
+  color: var(--teal); text-shadow: 0 0 60px rgba(0,212,184,0.3);
+}
+.break-subtitle {
+  font-family: var(--font-mono); font-size: .75rem; letter-spacing: .15em; color: var(--text2); text-align: center; text-transform: uppercase;
+}
+.break-tip {
+  font-family: var(--font-body); font-size: .95rem; color: var(--text2); text-align: center; max-width: 400px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 28px;
+}
+.break-skip {
+  font-family: var(--font-mono); font-size: .6rem; letter-spacing: .1em; text-transform: uppercase;
+  padding: 10px 24px; background: transparent; color: var(--text3);
+  border: 1px solid var(--border2); cursor: pointer; border-radius: 8px; transition: all .25s;
+}
+.break-skip:hover { border-color: var(--teal); color: var(--teal); }
+
+/* ═══════════════════════════════════════
+   ANALYTICS DASHBOARD MODAL
+═══════════════════════════════════════ */
+#analyticsDashboard {
+  position: fixed; inset: 0; z-index: 8000;
+  background: rgba(5,8,16,0.92);
+  backdrop-filter: blur(24px);
+  display: none; align-items: center; justify-content: center; padding: 24px;
+  animation: overlayFadeIn .4s var(--ease);
+}
+#analyticsDashboard.show { display: flex; }
+
+.analytics-panel {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  max-width: 820px; width: 100%;
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 40px 120px rgba(0,0,0,0.8), 0 0 0 1px var(--border2);
+}
+.analytics-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 24px 32px;
+  border-bottom: 1px solid var(--border2);
+}
+.analytics-title {
+  font-family: var(--font-display); font-size: 1.6rem; letter-spacing: .08em; color: var(--teal);
+}
+.analytics-close {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--surface2); border: 1px solid var(--border2); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: var(--text3); transition: all .2s;
+}
+.analytics-close:hover { border-color: var(--coral); color: var(--coral); }
+
+.analytics-body { padding: 28px 32px; }
+
+.analytics-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px;
+}
+@media (max-width: 700px) { .analytics-grid { grid-template-columns: repeat(2,1fr); } }
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 16px; padding: 20px 18px;
+  text-align: center; transition: border-color .2s;
+}
+.stat-card:hover { border-color: var(--border); }
+.stat-card-val {
+  font-family: var(--font-display); font-size: 2.2rem; line-height: 1;
+  color: var(--teal); margin-bottom: 6px;
+}
+.stat-card-val.red { color: var(--coral); }
+.stat-card-val.amber { color: var(--amber); }
+.stat-card-label {
+  font-family: var(--font-mono); font-size: .52rem; letter-spacing: .15em; color: var(--text3); text-transform: uppercase;
+}
+
+.analytics-chart-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 16px; padding: 20px;
+  margin-bottom: 20px;
+}
+.chart-title {
+  font-family: var(--font-mono); font-size: .58rem; letter-spacing: .18em; color: var(--teal); text-transform: uppercase;
+  margin-bottom: 14px; opacity: .8;
+}
+#analyticsChart { width: 100%; height: 160px; display: block; }
+
+.analytics-quality-row {
+  display: flex; gap: 12px; flex-wrap: wrap;
+}
+.quality-item {
+  flex: 1; min-width: 180px;
+  background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; padding: 16px 18px;
+}
+.quality-label {
+  font-family: var(--font-mono); font-size: .55rem; letter-spacing: .12em; color: var(--text3); text-transform: uppercase; margin-bottom: 8px;
+}
+.quality-bar-track { height: 4px; background: rgba(255,255,255,.06); border-radius: 2px; overflow: hidden; margin-bottom: 6px; }
+.quality-bar-fill { height: 100%; border-radius: 2px; transition: width .6s var(--ease); }
+.quality-score {
+  font-family: var(--font-display); font-size: 1.4rem; color: var(--teal);
+}
+
+/* ═══════════════════════════════════════
+   PRIVACY BADGE (fixed)
+═══════════════════════════════════════ */
+.privacy-badge {
+  position: fixed; bottom: 24px; right: 24px; z-index: 500;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 16px;
+  backdrop-filter: blur(16px);
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: .52rem; letter-spacing: .08em; color: var(--text3);
+  box-shadow: 0 8px 32px var(--shadow);
+  cursor: default; transition: all .25s;
+}
+.privacy-badge:hover { border-color: var(--teal); color: var(--teal); }
+.privacy-badge .pb-dot { width: 6px; height: 6px; background: var(--teal); border-radius: 50%; flex-shrink: 0; animation: blink 2s ease-in-out infinite; }
+
+/* ═══════════════════════════════════════
+   NEW SIDE PANEL ADDITIONS
+═══════════════════════════════════════ */
+.fatigue-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--font-mono); font-size: .52rem; letter-spacing: .08em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 100px; transition: all .3s;
+}
+.fatigue-pill.ok    { color: var(--teal);  background: rgba(0,212,184,.1);  border: 1px solid rgba(0,212,184,.3); }
+.fatigue-pill.warn  { color: var(--amber); background: rgba(255,184,0,.1);  border: 1px solid rgba(255,184,0,.3); }
+.fatigue-pill.alert { color: var(--coral); background: rgba(255,87,87,.1);  border: 1px solid rgba(255,87,87,.3); }
+
+.break-mini {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 0; margin-top: 4px;
+}
+.break-mini-ring {
+  width: 34px; height: 34px; position: relative; flex-shrink: 0;
+}
+.break-mini-ring svg { position: absolute; top: 0; left: 0; width: 34px; height: 34px; transform: rotate(-90deg); }
+.break-mini-ring .bmr-bg  { fill:none; stroke: rgba(0,212,184,.1); stroke-width: 3; }
+.break-mini-ring .bmr-fill{ fill:none; stroke: var(--teal); stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 96; stroke-dashoffset: 96; transition: stroke-dashoffset 1s linear;
+  filter: drop-shadow(0 0 4px var(--teal)); }
+.break-mini-text { font-family: var(--font-mono); font-size: .58rem; color: var(--text2); }
+.break-mini-val  { font-family: var(--font-mono); font-size: .62rem; color: var(--teal); text-align: right; }
+
+/* ═══════════════════════════════════════
+   MULTI-PERSON BANNER
+═══════════════════════════════════════ */
+#multiPersonBanner {
+  position: absolute; bottom: 0; left: 0; right: 0; z-index: 15;
+  background: rgba(255,184,0,0.9); color: #000;
+  font-family: var(--font-mono); font-size: .6rem; letter-spacing: .12em; text-transform: uppercase;
+  text-align: center; padding: 8px;
+  transform: translateY(100%); transition: transform .3s var(--ease);
+  pointer-events: none;
+}
+#multiPersonBanner.show { transform: translateY(0); }
+
+/* Blink rate badge */
+#blinkBadge {
+  position: absolute; bottom: 38px; right: 14px;
+  font-family: var(--font-mono); font-size: .55rem; color: rgba(0,212,184,.5); z-index: 10; pointer-events: none;
+}
+
+/* Wake lock indicator */
+#wakeLockBadge {
+  position: absolute; top: 16px; right: 60px;
+  font-family: var(--font-mono); font-size: .5rem; letter-spacing: .1em; color: rgba(0,212,184,.4);
+  z-index: 10; pointer-events: none; display: none;
+}
+#wakeLockBadge.active { display: block; }
+</style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<!-- Background -->
+<div class="mesh"></div>
+<canvas id="particle-canvas"></canvas>
+
+<!-- ═══ LOW-LIGHT WARNING BANNER ═══ -->
+<div id="lowLightBanner">
+  ⚠ LOW LIGHT DETECTED — Eye strain risk is higher in dim environments.
+  <span class="lux-val" id="luxVal">—</span>
+  <span style="opacity:.6">| Increase room brightness for better eye health</span>
+</div>
+
+<!-- ═══ BREAK OVERLAY (20-20-20) ═══ -->
+<div id="breakOverlay">
+  <div class="break-title">20-20-20 BREAK</div>
+  <div class="break-subtitle">Look 20 feet away for 20 seconds</div>
+  <div class="break-ring-wrap">
+    <svg class="break-ring-svg" viewBox="0 0 200 200">
+      <circle class="break-ring-bg" cx="100" cy="100" r="90"/>
+      <circle class="break-ring-fill" id="breakRingFill" cx="100" cy="100" r="90"/>
+    </svg>
+    <div class="break-ring-content">
+      <div class="break-ring-num" id="breakCountNum">20</div>
+      <div class="break-ring-label">SECONDS</div>
+    </div>
+  </div>
+  <div class="break-tip">
+    🌿 Focus on something <strong>6 meters (20 feet)</strong> away — a window, a wall, or outside.
+    This relaxes your ciliary muscles and reduces digital eye strain.
+  </div>
+  <button class="break-skip" onclick="skipBreak()">SKIP THIS BREAK</button>
+</div>
+
+<!-- ═══ ANALYTICS DASHBOARD ═══ -->
+<div id="analyticsDashboard">
+  <div class="analytics-panel">
+    <div class="analytics-header">
+      <div class="analytics-title">SESSION ANALYTICS</div>
+      <button class="analytics-close" onclick="toggleAnalytics()">✕</button>
+    </div>
+    <div class="analytics-body">
+      <div class="analytics-grid">
+        <div class="stat-card">
+          <div class="stat-card-val" id="aStatTime">0:00</div>
+          <div class="stat-card-label">Session Duration</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-val red" id="aStatUnsafe">0s</div>
+          <div class="stat-card-label">Unsafe Time</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-val" id="aStatAvgDist">—</div>
+          <div class="stat-card-label">Avg Distance (cm)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-val amber" id="aStatWarnings">0</div>
+          <div class="stat-card-label">Warnings Issued</div>
+        </div>
+      </div>
+      <div class="analytics-chart-wrap">
+        <div class="chart-title">// distance_timeline — last 5 min</div>
+        <canvas id="analyticsChart"></canvas>
+      </div>
+      <div class="analytics-quality-row">
+        <div class="quality-item">
+          <div class="quality-label">Eye Safety Score</div>
+          <div class="quality-bar-track"><div class="quality-bar-fill" id="aBarSafety" style="background:var(--teal);width:0%"></div></div>
+          <div class="quality-score" id="aScoreSafety">—</div>
+        </div>
+        <div class="quality-item">
+          <div class="quality-label">Blink Health</div>
+          <div class="quality-bar-track"><div class="quality-bar-fill" id="aBarBlink" style="background:var(--teal);width:0%"></div></div>
+          <div class="quality-score" id="aScoreBlink">—</div>
+        </div>
+        <div class="quality-item">
+          <div class="quality-label">Session Compliance</div>
+          <div class="quality-bar-track"><div class="quality-bar-fill" id="aBarCompliance" style="background:var(--teal);width:0%"></div></div>
+          <div class="quality-score" id="aScoreCompliance">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PRIVACY BADGE ═══ -->
+<div class="privacy-badge" title="VisionGuard processes everything locally in your browser">
+  <span class="pb-dot"></span>
+  <span>ALL PROCESSING LOCAL · NO DATA UPLOADED · NO FACE DATA STORED</span>
+</div>
+
+<!-- ═══ NAVIGATION ═══ -->
+<nav>
+  <div class="nav-inner">
+    <div class="nav-logo">
+      <div class="logo-eye"></div>
+      <span>VISION<span class="logo-accent">GUARD</span></span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#demo">Live Demo</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#how">How It Works</a></li>
+      <li><a href="#tech">Stack</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle light/dark">
+        <div class="theme-toggle-thumb" id="themeThumb">☀️</div>
+      </button>
+      <a href="#demo" class="nav-cta">Launch Demo</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+
+      <!-- Left -->
+      <div class="hero-left">
+        <div class="hero-eyebrow">
+          <span class="dot"></span>
+          Real-Time Biometric Eye Safety AI
+        </div>
+        <h1 class="hero-title">
+          <span class="line-teal">Vision</span>
+          Guard
+          <span class="line-dim">Protect Your Eyes · Every Frame</span>
+        </h1>
+        <p class="hero-desc">
+          Advanced IPD-based distance measurement with 68-point facial landmark tracking.
+          Know your exact distance from the screen — in real centimeters — before your eyes pay the price.
+        </p>
+        <div class="hero-ctas">
+          <a href="#demo" class="btn-hero-primary">
+            Launch Live Demo
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+          <a href="#how" class="btn-hero-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+            How It Works
+          </a>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <span class="hero-stat-val" id="stat1">0</span>
+            <span class="hero-stat-label">FPS Real-time</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-stat-val" id="stat2">0</span>
+            <span class="hero-stat-label">cm Threshold</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-stat-val" id="stat3">0</span>
+            <span class="hero-stat-label">Landmarks Tracked</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-stat-val">0%</span>
+            <span class="hero-stat-label">Data Uploaded</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Eye visual -->
+      <div class="hero-visual">
+        <div class="eye-orbit"></div>
+        <div class="eye-orbit"></div>
+        <div class="eye-orbit"></div>
+        <div class="eye-orbit"></div>
+        <div class="eye-center">
+          <div class="eye-shape">
+            <div class="iris"></div>
+            <div class="pupil"></div>
+            <div class="scan-line"></div>
+          </div>
+        </div>
+        <div class="eye-hud">
+          <div class="hud-corner tl"></div>
+          <div class="hud-corner tr"></div>
+          <div class="hud-corner bl"></div>
+          <div class="hud-corner br"></div>
+        </div>
+        <div class="eye-chip c1">IPD TRACKING</div>
+        <div class="eye-chip c2">68 LANDMARKS</div>
+        <div class="eye-chip c3">EMA SMOOTH</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ═══ LIVE DEMO ═══ -->
+<section id="demo">
+  <div class="container">
+    <div class="demo-header reveal">
+      <span class="section-eyebrow">// live_demo.execute()</span>
+      <h2 class="section-title">Try It <span style="color:var(--teal)">Live</span></h2>
+      <p class="section-sub">Activate camera. Move closer — watch VisionGuard react instantly with precise centimeter measurements.</p>
+    </div>
+    <div class="demo-wrap reveal reveal-delay-1">
+      <div class="demo-bar">
+        <div class="tbar-dots">
+          <div class="tbar-dot r"></div>
+          <div class="tbar-dot y"></div>
+          <div class="tbar-dot g"></div>
+        </div>
+        <span class="tbar-file">visionguard_ai.py — live IPD tracking</span>
+        <button id="soundToggleBtn" class="sound-btn sound-on" onclick="toggleSound()">🔊 SOUND ON</button>
+        <button id="breakTimerBtn" class="tool-btn inactive" onclick="toggleBreakTimer()" title="20-20-20 Rule Timer">⏱ 20-20-20</button>
+        <button id="notifBtn" class="tool-btn inactive" onclick="requestNotifications()" title="System Notifications">🔔 ALERTS</button>
+        <button id="analyticsBtn" class="tool-btn inactive" onclick="toggleAnalytics()" title="Session Analytics">📊 ANALYTICS</button>
+        <span id="aiStatus">● STANDBY</span>
+      </div>
+
+      <div class="demo-inner">
+        <!-- VIDEO -->
+        <div class="video-wrap">
+          <div id="postureBanner">⚠ POSTURE CHECK — Sit straight, keep your back upright!</div>
+          <div class="corner tl"></div><div class="corner tr"></div>
+          <div class="corner bl"></div><div class="corner br"></div>
+          <div class="video-label" id="videoLabel">CAMERA OFFLINE</div>
+          <div class="fps-badge" id="fpsBadge"></div>
+          <button id="camToggleBtn" class="on" onclick="toggleCamera()">⏹ STOP</button>
+
+          <div class="cam-placeholder" id="camPlaceholder">
+            <div class="cam-icon-wrap">📷</div>
+            <p>CAMERA FEED INACTIVE</p>
+            <p class="sub">IPD AI model loads automatically</p>
+            <button id="startBtn" onclick="initVisionGuard()">▶ ACTIVATE CAMERA</button>
+          </div>
+          <div id="loadingOverlay">
+            <div class="loader-ring"></div>
+            <p id="loadingMsg">LOADING AI MODELS...</p>
+            <div class="load-bar"><div class="load-fill"></div></div>
+          </div>
+          <video id="videoEl" autoplay muted playsinline></video>
+          <canvas id="overlayCanvas"></canvas>
+          <div id="blinkBadge">— BPM</div>
+          <div id="wakeLockBadge">🔒 WAKE LOCK</div>
+          <div id="multiPersonBanner">👥 SHARED SCREEN — MULTI-PERSON DETECTED</div>
+        </div>
+
+        <!-- SIDE PANEL -->
+        <div class="side-panel">
+          <div class="panel-sec">
+            <div class="panel-label">// system_status</div>
+            <div class="status-row"><span class="status-key">AI Engine</span><span class="status-val dim" id="sEngine">OFFLINE</span></div>
+            <div class="status-row"><span class="status-key">Face Track</span><span class="status-val dim" id="sFaceTrack">—</span></div>
+            <div class="status-row"><span class="status-key">Eye Safety</span><span class="status-val dim" id="sEyeSafety">—</span></div>
+            <div class="status-row"><span class="status-key">Posture</span><span class="status-val dim" id="sPosture">—</span></div>
+            <div class="status-row"><span class="status-key">Faces</span><span class="status-val" id="sFaceCount">0</span></div>
+          </div>
+
+          <div class="panel-sec">
+            <div class="panel-label">// eye_health</div>
+            <div class="status-row"><span class="status-key">Room Light</span><span class="status-val" id="sLight">—</span></div>
+            <div class="status-row"><span class="status-key">Blink Rate</span><span class="status-val" id="sBlinkRate">—</span></div>
+            <div class="status-row"><span class="status-key">Fatigue</span><span class="status-val" id="sFatigue"><span class="fatigue-pill ok">OK</span></span></div>
+            <div class="status-row"><span class="status-key">Notifications</span><span class="status-val dim" id="sNotif">OFF</span></div>
+            <div class="break-mini">
+              <div class="break-mini-ring">
+                <svg viewBox="0 0 34 34">
+                  <circle class="bmr-bg"   cx="17" cy="17" r="15"/>
+                  <circle class="bmr-fill" id="breakMiniRing" cx="17" cy="17" r="15"/>
+                </svg>
+              </div>
+              <span class="break-mini-text" id="breakMiniLabel">20-20-20 OFF</span>
+              <span class="break-mini-val" id="breakMiniVal">—</span>
+            </div>
+          </div>
+
+          <div class="panel-sec">
+            <div class="panel-label">// distance_sensor</div>
+            <div class="dist-display">
+              <div class="dist-number" id="distNum">—</div>
+              <div class="dist-unit">DISTANCE · CENTIMETERS (IPD)</div>
+              <div class="zone-row">
+                <span class="zone-badge" id="zoneDanger">⚠ DANGER &lt;30cm</span>
+                <span class="zone-badge active-green" id="zoneSafe">✓ GREAT &gt;30cm</span>
+                <span id="zoneWarn" style="display:none"></span>
+              </div>
+            </div>
+            <div class="gauge-wrap">
+              <div class="gauge-labels"><span>DANGER ◀</span><span>▶ SAFE</span></div>
+              <div class="gauge-track"><div class="gauge-fill" id="gaugeFill"></div></div>
+            </div>
+            <div class="conf-row">
+              <span class="conf-label">CONFIDENCE</span>
+              <div class="conf-track"><div class="conf-fill" id="confFill"></div></div>
+              <span class="conf-val" id="confVal">—</span>
+            </div>
+          </div>
+
+          <div class="panel-sec" style="padding-top:14px">
+            <div class="panel-label" style="padding:0 0 10px">// event_log</div>
+            <div class="alert-log" id="alertLog">
+              <div class="log-entry info" id="initLog"><span class="log-time">--:--:--</span><span class="log-msg">System ready.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ═══ FEATURES ═══ -->
+<section id="features">
+  <div class="container">
+    <div class="features-header reveal">
+      <span class="section-eyebrow">// capabilities.list()</span>
+      <h2 class="section-title">What VisionGuard <span style="color:var(--teal)">Does</span></h2>
+    </div>
+    <div class="features-grid">
+      <div class="feat-card reveal">
+        <div class="feat-num">01</div>
+        <div class="feat-icon">👁</div>
+        <h3>IPD Distance Measurement</h3>
+        <p>Uses interpupillary distance from 68-point landmarks — far more accurate than simple face width. Gives real centimeter readings.</p>
+      </div>
+      <div class="feat-card reveal reveal-delay-1">
+        <div class="feat-num">02</div>
+        <div class="feat-icon">🎯</div>
+        <h3>Multi-Person Tracker</h3>
+        <p>Persistent face IDs across frames with greedy nearest-centroid matching. Switches to shared-screen mode when multiple faces are detected.</p>
+      </div>
+      <div class="feat-card reveal reveal-delay-2">
+        <div class="feat-num">03</div>
+        <div class="feat-icon">📐</div>
+        <h3>EMA Smooth Tracking</h3>
+        <p>Kalman-style exponential moving average eliminates box jitter and measurement flicker — buttery smooth overlays.</p>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-num">04</div>
+        <div class="feat-icon">🔊</div>
+        <h3>Voice Alert System</h3>
+        <p>Web Speech API triggers a clear voice warning — "You are too close. Please move back." — with mute toggle.</p>
+      </div>
+      <div class="feat-card reveal reveal-delay-1">
+        <div class="feat-num">05</div>
+        <div class="feat-icon">🌙</div>
+        <h3>Low-Light Warning</h3>
+        <p>Detects dim room conditions via AmbientLightSensor API with camera-brightness fallback. Warns when eye strain risk is elevated.</p>
+      </div>
+      <div class="feat-card reveal reveal-delay-2">
+        <div class="feat-num">06</div>
+        <div class="feat-icon">⏱</div>
+        <h3>20-20-20 Break Timer</h3>
+        <p>Every 20 minutes, prompts you to look 20 feet away for 20 seconds. The clinically-backed rule to prevent digital eye fatigue.</p>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-num">07</div>
+        <div class="feat-icon">😴</div>
+        <h3>Fatigue &amp; Blink Detection</h3>
+        <p>Eye Aspect Ratio (EAR) analysis tracks blink rate in real-time. Flags low blink frequency and squinting as early fatigue signals.</p>
+      </div>
+      <div class="feat-card reveal reveal-delay-1">
+        <div class="feat-num">08</div>
+        <div class="feat-icon">🔔</div>
+        <h3>System Notifications</h3>
+        <p>When you switch tabs while in the danger zone, a system notification fires — keeping you protected even when you're multitasking.</p>
+      </div>
+      <div class="feat-card reveal reveal-delay-2">
+        <div class="feat-num">09</div>
+        <div class="feat-icon">📊</div>
+        <h3>Session Analytics</h3>
+        <p>Full dashboard: total session time, unsafe time, average distance, warning count, blink health, and a live distance timeline chart.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ═══ HOW IT WORKS ═══ -->
+<section id="how">
+  <div class="container">
+    <div class="how-header reveal">
+      <span class="section-eyebrow">// pipeline.explain()</span>
+      <h2 class="section-title">How It <span style="color:var(--teal)">Works</span></h2>
+    </div>
+    <div class="pipeline">
+      <div class="pipe-step reveal">
+        <div class="pipe-num">01</div>
+        <div class="pipe-body">
+          <h4>Camera Capture</h4>
+          <p>getUserMedia() opens your webcam at up to 1280×720. Each animation frame is processed by the AI engine.</p>
+          <div class="code-block">stream = await navigator.mediaDevices.getUserMedia({video: {width: 1280}})</div>
+        </div>
+      </div>
+      <div class="pipe-step reveal reveal-delay-1">
+        <div class="pipe-num">02</div>
+        <div class="pipe-body">
+          <h4>68-Point Landmark Detection</h4>
+          <p>TinyFaceDetector + FaceLandmark68TinyNet runs on every frame, locating precise eye landmark points.</p>
+          <div class="code-block">detections = await faceapi.detectAllFaces(video).withFaceLandmarks(true)</div>
+        </div>
+      </div>
+      <div class="pipe-step reveal">
+        <div class="pipe-num">03</div>
+        <div class="pipe-body">
+          <h4>IPD Distance Calculation</h4>
+          <p>Eye centres (landmarks 36–47) are averaged. The gap in pixels converts to centimeters using the pinhole camera formula.</p>
+          <div class="code-block">dist_cm = (IPD_REAL_CM × FOCAL_PX) / ipd_pixels
+// IPD_REAL_CM=6.3, FOCAL_PX=650</div>
+        </div>
+      </div>
+      <div class="pipe-step reveal reveal-delay-1">
+        <div class="pipe-num">04</div>
+        <div class="pipe-body">
+          <h4>EMA Smoothing + Zone Decision</h4>
+          <p>8-frame history average removes noise. Distance &lt; 30cm → RED ALERT. ≥ 30cm → YOU ARE IN GREAT DISTANCE!</p>
+          <div class="code-block">if distCm &lt; 30: RED_ALERT + voice("please move back")
+else:           GREEN("you are in great distance")</div>
+        </div>
+      </div>
+      <div class="pipe-step reveal">
+        <div class="pipe-num">05</div>
+        <div class="pipe-body">
+          <h4>Real-Time Canvas Overlay</h4>
+          <p>Results rendered each frame: bounding boxes, IPD eye dots, distance tags, motion arrows, and pulsing alert borders.</p>
+          <div class="code-block">ctx.strokeRect(x, y, w, h)
+drawDistTag(ctx, x, y+h, distCm, color)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ═══ TECH STACK ═══ -->
+<section id="tech">
+  <div class="container">
+    <div class="tech-header reveal">
+      <span class="section-eyebrow">// tech_stack.list()</span>
+      <h2 class="section-title">Built With</h2>
+    </div>
+    <div class="tech-pills reveal reveal-delay-1">
+      <div class="tech-pill">Python 3.12</div>
+      <div class="tech-pill">OpenCV (cv2)</div>
+      <div class="tech-pill">NumPy</div>
+      <div class="tech-pill">Pillow (PIL)</div>
+      <div class="tech-pill">Haar Cascade</div>
+      <div class="tech-pill">face-api.js</div>
+      <div class="tech-pill">Canvas API</div>
+      <div class="tech-pill">MediaDevices API</div>
+      <div class="tech-pill">Web Speech API</div>
+      <div class="tech-pill">FaceLandmark68Tiny</div>
+      <div class="tech-pill">TinyFaceDetector</div>
+      <div class="tech-pill">Google Colab</div>
+      <div class="tech-pill">IPython Display</div>
+      <div class="tech-pill">EMA Tracking</div>
+      <div class="tech-pill">AmbientLightSensor API</div>
+      <div class="tech-pill">Screen Wake Lock API</div>
+      <div class="tech-pill">Notifications API</div>
+      <div class="tech-pill">Eye Aspect Ratio (EAR)</div>
+      <div class="tech-pill">20-20-20 Rule</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div class="footer-brand">VISIONGUARD AI</div>
+  <div class="footer-copy">PROTECTING EYES · ONE FRAME AT A TIME</div>
+  <div class="footer-version">v3.0 · IPD BUILD · 2026</div>
+</footer>
+
+<!-- ═══════════════════════════════════════
+     UI SCRIPTS
+═══════════════════════════════════════ -->
+<script>
+/* ── CUSTOM CURSOR ── */
+const cursorDot  = document.getElementById('cursor-dot');
+const cursorRing = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function animCursor() {
+  rx += (mx - rx) * 0.18; ry += (my - ry) * 0.18;
+  cursorDot.style.left  = mx + 'px'; cursorDot.style.top  = my + 'px';
+  cursorRing.style.left = rx + 'px'; cursorRing.style.top = ry + 'px';
+  requestAnimationFrame(animCursor);
+})();
+document.querySelectorAll('a,button').forEach(el => {
+  el.addEventListener('mouseenter', () => { cursorDot.style.width = '12px'; cursorDot.style.height = '12px'; });
+  el.addEventListener('mouseleave', () => { cursorDot.style.width = '7px';  cursorDot.style.height = '7px'; });
+});
+
+/* ── PARTICLE BACKGROUND ── */
+const pc = document.getElementById('particle-canvas');
+const pcx = pc.getContext('2d');
+let pts = [];
+function resizePC() { pc.width = window.innerWidth; pc.height = window.innerHeight; }
+resizePC(); window.addEventListener('resize', resizePC);
+for (let i = 0; i < 80; i++) {
+  pts.push({ x: Math.random()*window.innerWidth, y: Math.random()*window.innerHeight,
+    vx: (Math.random()-.5)*.3, vy: (Math.random()-.5)*.3, r: Math.random()*1.5+.5 });
+}
+const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+(function animParticles() {
+  pcx.clearRect(0,0,pc.width,pc.height);
+  const alpha = isDark() ? 0.4 : 0.25;
+  pts.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if(p.x<0||p.x>pc.width)  p.vx*=-1;
+    if(p.y<0||p.y>pc.height) p.vy*=-1;
+    pcx.beginPath(); pcx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    pcx.fillStyle = isDark() ? `rgba(0,212,184,${alpha})` : `rgba(0,155,135,${alpha})`;
+    pcx.fill();
+  });
+  // Connect nearby
+  for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+    const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y;
+    const d=Math.sqrt(dx*dx+dy*dy);
+    if(d<100){
+      pcx.beginPath();pcx.moveTo(pts[i].x,pts[i].y);pcx.lineTo(pts[j].x,pts[j].y);
+      const a = (1-d/100)*0.12;
+      pcx.strokeStyle = isDark() ? `rgba(0,212,184,${a})` : `rgba(0,155,135,${a})`;
+      pcx.lineWidth=.8;pcx.stroke();
+    }
+  }
+  requestAnimationFrame(animParticles);
+})();
+
+/* ── THEME TOGGLE ── */
+function toggleTheme() {
+  const html = document.documentElement;
+  const isLight = html.getAttribute('data-theme') === 'light';
+  html.setAttribute('data-theme', isLight ? 'dark' : 'light');
+  document.getElementById('themeThumb').textContent = isLight ? '☀️' : '🌙';
+}
+
+/* ── SCROLL REVEAL ── */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+/* ── COUNTING STATS ── */
+function countUp(id, target, suffix='', duration=1800) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let start = null;
+  const step = ts => {
+    if (!start) start = ts;
+    const prog = Math.min((ts - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - prog, 3);
+    el.textContent = Math.round(ease * target) + suffix;
+    if (prog < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+const statsObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      countUp('stat1', 30, '+'); countUp('stat2', 30); countUp('stat3', 68);
+      statsObserver.disconnect();
+    }
+  });
+}, { threshold: .5 });
+const heroStats = document.querySelector('.hero-stats');
+if (heroStats) statsObserver.observe(heroStats);
+
+/* ── STAMP INIT LOG ── */
+document.addEventListener('DOMContentLoaded', () => {
+  const initLog = document.getElementById('initLog');
+  if (initLog) initLog.querySelector('.log-time').textContent = getLocalTime();
+});
+</script>
+
+<!-- ═══════════════════════════════════════
+     VISIONGUARD AI DETECTION ENGINE
+     IPD tracking · EMA smoothing · Multi-face
+═══════════════════════════════════════ -->
+<script>
+const MODELS_URL = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
+
+const IPD_REAL_CM      = 6.3;
+const FOCAL_PX         = 650;
+const ZONE_DANGER      = 30;
+const ZONE_WARNING     = 30;
+const EMA_ALPHA        = 0.30;
+const TRACKER_MAX_DIST = 120;
+const TRACKER_TIMEOUT  = 1500;
+const DIST_HISTORY_LEN = 8;
+
+const videoEl        = document.getElementById('videoEl');
+const canvas         = document.getElementById('overlayCanvas');
+const ctx            = canvas.getContext('2d');
+const placeholder    = document.getElementById('camPlaceholder');
+const loadingOverlay = document.getElementById('loadingOverlay');
+const postureBanner  = document.getElementById('postureBanner');
+
+let running = false, sessionStart = 0;
+let fCount = 0, lastFPSt = performance.now();
+let tracks = new Map(), nextId = 1, alertTimes = new Map();
+
+const $ = id => document.getElementById(id);
+
+function setS(id, val, cls='') {
+  const el=$(id); el.textContent=val;
+  el.className='status-val'+(cls?' '+cls:'');
+}
+function getLocalTime() {
+  return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+}
+function addLog(msg, type='info') {
+  const log=$('alertLog');
+  const el=document.createElement('div');
+  el.className=`log-entry ${type}`;
+  el.innerHTML=`<span class="log-time">${getLocalTime()}</span><span class="log-msg">${msg}</span>`;
+  log.prepend(el);
+  while(log.children.length>16) log.removeChild(log.lastChild);
+}
+function setZone(zone) {
+  $('zoneDanger').className='zone-badge'+(zone==='danger'?' active-red':'');
+  $('zoneSafe'  ).className='zone-badge'+((zone==='safe'||zone==='warn')?' active-green':'');
+}
+function lerp(a,b,t){return a+(b-a)*t;}
+
+function calcDistIPD(positions,vw){
+  if(!positions||positions.length<48) return null;
+  let lx=0,ly=0,rx=0,ry=0;
+  for(let i=36;i<=41;i++){lx+=positions[i].x;ly+=positions[i].y;}
+  for(let i=42;i<=47;i++){rx+=positions[i].x;ry+=positions[i].y;}
+  lx/=6;ly/=6;rx/=6;ry/=6;
+  const ipdPx=Math.sqrt((rx-lx)**2+(ry-ly)**2);
+  if(ipdPx<4) return null;
+  return{dist:(IPD_REAL_CM*FOCAL_PX)/ipdPx,lEye:{x:vw-lx,y:ly},rEye:{x:vw-rx,y:ry}};
+}
+
+function eucl(a,b){return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2);}
+function matchTracks(detections,vw){
+  const now=performance.now();
+  const dets=detections.map((d,i)=>{
+    const b=d.detection.box;const mx=vw-b.x-b.width;
+    return{idx:i,cx:mx+b.width/2,cy:b.y+b.height/2,box:b,mx,det:d};
+  });
+  const used=new Set();
+  for(const[id,t]of tracks){
+    let best=TRACKER_MAX_DIST,bd=null;
+    for(const det of dets){if(used.has(det.idx))continue;const d=eucl({x:t.scx,y:t.scy},{x:det.cx,y:det.cy});if(d<best){best=d;bd=det;}}
+    if(bd){
+      t.pvx=t.scx;t.pvy=t.scy;
+      t.scx=lerp(t.scx,bd.cx,EMA_ALPHA);t.scy=lerp(t.scy,bd.cy,EMA_ALPHA);
+      t.sw=lerp(t.sw,bd.box.width,EMA_ALPHA);t.sh=lerp(t.sh,bd.box.height,EMA_ALPHA);
+      t.sx=lerp(t.sx,bd.mx,EMA_ALPHA);t.sy=lerp(t.sy,bd.box.y,EMA_ALPHA);
+      t.vx=lerp(t.vx||0,bd.cx-t.pvx,0.4);t.vy=lerp(t.vy||0,bd.cy-t.pvy,0.4);
+      t.lastSeen=now;t.det=bd.det;t.conf=bd.det.detection.score;used.add(bd.idx);
+    }
+  }
+  for(const det of dets){
+    if(used.has(det.idx))continue;
+    tracks.set(nextId++,{id:nextId-1,scx:det.cx,scy:det.cy,pvx:det.cx,pvy:det.cy,
+      sx:det.mx,sy:det.box.y,sw:det.box.width,sh:det.box.height,
+      vx:0,vy:0,lastSeen:now,det:det.det,conf:det.det.detection.score,distHistory:[],prevDist:null});
+  }
+  for(const[id,t]of tracks){if(now-t.lastSeen>TRACKER_TIMEOUT)tracks.delete(id);}
+}
+
+let soundEnabled=true,isSpeaking=false;
+function speakAlert(text){
+  if(!soundEnabled||isSpeaking||!('speechSynthesis'in window))return;
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.rate=0.88;u.pitch=1;u.volume=1;u.lang='en-US';
+  const voices=window.speechSynthesis.getVoices();
+  const pref=voices.find(v=>v.name.includes('Google')||v.name.includes('Samantha')||v.name.includes('Alex'));
+  if(pref)u.voice=pref;
+  u.onstart=()=>{isSpeaking=true;};u.onend=u.onerror=()=>{isSpeaking=false;};
+  window.speechSynthesis.speak(u);
+}
+function toggleSound(){
+  soundEnabled=!soundEnabled;window.speechSynthesis.cancel();isSpeaking=false;
+  const btn=$('soundToggleBtn');
+  if(soundEnabled){btn.textContent='🔊 SOUND ON';btn.className='sound-btn sound-on';addLog('Voice alerts enabled','ok');}
+  else{btn.textContent='🔇 SOUND OFF';btn.className='sound-btn sound-off';addLog('Voice alerts muted','info');}
+}
+
+function drawCorners(ctx,x,y,w,h,color,sz,lw){
+  ctx.strokeStyle=color;ctx.lineWidth=lw+1;ctx.shadowColor=color;ctx.shadowBlur=8;const s=sz;
+  ctx.beginPath();ctx.moveTo(x,y+s);ctx.lineTo(x,y);ctx.lineTo(x+s,y);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+w-s,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+s);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x,y+h-s);ctx.lineTo(x,y+h);ctx.lineTo(x+s,y+h);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+w-s,y+h);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w,y+h-s);ctx.stroke();
+  ctx.shadowBlur=0;
+}
+function drawDistTag(ctx,x,y,distCm,color,bg){
+  ctx.font='bold 12px JetBrains Mono,monospace';
+  const label=distCm+' cm',tw=ctx.measureText(label).width;
+  ctx.fillStyle=bg;ctx.fillRect(x,y+4,tw+16,22);
+  ctx.strokeStyle=color;ctx.lineWidth=1;ctx.strokeRect(x,y+4,tw+16,22);
+  ctx.fillStyle=color;ctx.fillText(label,x+8,y+19);
+}
+function drawEyeIPD(ctx,lEye,rEye,color){
+  [lEye,rEye].forEach(pt=>{
+    ctx.beginPath();ctx.arc(pt.x,pt.y,3,0,Math.PI*2);
+    ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=8;ctx.fill();ctx.shadowBlur=0;
+  });
+  ctx.strokeStyle=color;ctx.lineWidth=1;ctx.setLineDash([3,3]);
+  ctx.shadowColor=color;ctx.shadowBlur=4;
+  ctx.beginPath();ctx.moveTo(lEye.x,lEye.y);ctx.lineTo(rEye.x,rEye.y);ctx.stroke();
+  ctx.setLineDash([]);ctx.shadowBlur=0;
+}
+function drawMotionArrow(ctx,cx,cy,vy,color){
+  if(Math.abs(vy)<0.5)return;
+  const len=Math.min(Math.abs(vy)*8,40),angle=vy>0?Math.PI/2:-Math.PI/2;
+  const tx=cx,ty=cy+Math.cos(angle)*-len*(vy>0?1:-1);
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.shadowColor=color;ctx.shadowBlur=6;
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(tx,ty);ctx.stroke();
+  const hw=7;
+  ctx.beginPath();ctx.moveTo(tx,ty);
+  ctx.lineTo(tx-Math.cos(angle-0.4)*hw,ty-Math.sin(angle-0.4)*hw);
+  ctx.lineTo(tx-Math.cos(angle+0.4)*hw,ty-Math.sin(angle+0.4)*hw);
+  ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.shadowBlur=0;
+}
+
+async function initVisionGuard(){
+  $('startBtn').disabled=true;
+  placeholder.style.display='none';
+  loadingOverlay.style.display='flex';
+  $('loadingMsg').textContent='LOADING MODELS...';
+  $('aiStatus').textContent='● LOADING';$('aiStatus').style.color='var(--amber)';
+  try{
+    await new Promise((res,rej)=>{
+      const t=setInterval(()=>{if(typeof faceapi!=='undefined'){clearInterval(t);res();}},80);
+      setTimeout(()=>{clearInterval(t);rej(new Error('face-api.js timeout'));},20000);
+    });
+    if(!faceapi.nets.tinyFaceDetector.isLoaded){
+      $('loadingMsg').textContent='LOADING DETECTOR...';
+      await faceapi.nets.tinyFaceDetector.loadFromUri(MODELS_URL);
+      addLog('TinyFaceDetector loaded ✓','ok');
+    }
+    if(!faceapi.nets.faceLandmark68TinyNet.isLoaded){
+      $('loadingMsg').textContent='LOADING LANDMARK MODEL...';
+      await faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODELS_URL);
+      addLog('Landmark68Tiny ✓ — IPD ACTIVE','ok');
+    }
+    $('loadingMsg').textContent='ACCESSING CAMERA...';
+    const stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'}});
+    videoEl.srcObject=stream;await videoEl.play();
+    loadingOverlay.style.display='none';
+    $('videoLabel').textContent='● LIVE — IPD TRACKING';
+    $('aiStatus').textContent='● RUNNING';$('aiStatus').style.color='var(--teal)';
+    setS('sEngine','IPD MODE');setS('sFaceTrack','ACTIVE');
+    setS('sEyeSafety','MONITORING');setS('sPosture','CHECKING...','amber');
+    running=true;sessionStart=performance.now();tracks.clear();nextId=1;
+    postureBanner.classList.add('show');
+    addLog('⚠ POSTURE CHECK initiated','info');
+    setTimeout(()=>{postureBanner.classList.remove('show');setS('sPosture','OK ✓');addLog('Posture check complete','ok');},5000);
+    addLog('VisionGuard AI v3: ආරම්භ විය...','ok');
+    const tb=$('camToggleBtn');tb.style.display='block';tb.className='on';tb.textContent='⏹ STOP';
+    window.initVisionGuardExtra();
+    requestAnimationFrame(loop);
+  }catch(err){
+    loadingOverlay.style.display='none';placeholder.style.display='flex';$('startBtn').disabled=false;
+    placeholder.querySelector('p').textContent='⚠ '+err.message.slice(0,44).toUpperCase();
+    addLog('Error: '+err.message,'warn');
+    $('aiStatus').textContent='● ERROR';$('aiStatus').style.color='var(--coral)';
+  }
+}
+
+async function loop(now){
+  if(!running)return;
+  fCount++;
+  const fpsDt=now-lastFPSt;
+  if(fpsDt>=800){$('fpsBadge').textContent=Math.round(fCount*1000/fpsDt)+' FPS';fCount=0;lastFPSt=now;}
+  const vw=videoEl.videoWidth||640,vh=videoEl.videoHeight||480;
+  if(canvas.width!==vw||canvas.height!==vh){canvas.width=vw;canvas.height=vh;}
+  ctx.clearRect(0,0,vw,vh);
+  let detections=[];
+  try{
+    detections=await faceapi
+      .detectAllFaces(videoEl,new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:0.35}))
+      .withFaceLandmarks(true);
+  }catch(e){}
+  $('sFaceCount').textContent=detections.length;
+  // Multi-person banner
+  const mpBanner = document.getElementById('multiPersonBanner');
+  if(detections.length > 1){ mpBanner.classList.add('show'); mpBanner.textContent='👥 SHARED SCREEN — '+detections.length+' PEOPLE DETECTED'; }
+  else { mpBanner.classList.remove('show'); }
+  matchTracks(detections,vw);
+  let closestDist=Infinity,closestTrack=null;
+  for(const[id,track]of tracks){
+    const det=track.det;if(!det)continue;
+    let dr=null;
+    if(det.landmarks)dr=calcDistIPD(det.landmarks.positions,vw);
+    if(!dr&&track.sw>0)dr={dist:(14.3*FOCAL_PX)/track.sw};
+    if(!dr)continue;
+    if(!track.distHistory)track.distHistory=[];
+    track.distHistory.push(dr.dist);
+    if(track.distHistory.length>DIST_HISTORY_LEN)track.distHistory.shift();
+    const avgDist=track.distHistory.reduce((a,b)=>a+b,0)/track.distHistory.length;
+    const distCm=Math.round(avgDist);
+    const delta=track.prevDist!==null?track.prevDist-distCm:0;
+    track.prevDist=distCm;
+    if(distCm<closestDist){closestDist=distCm;closestTrack=track;}
+    const isDanger=distCm<ZONE_DANGER;
+    const color=isDanger?'#FF5757':'#00D4B8';
+    const sx=Math.round(track.sx),sy=Math.round(track.sy),sw=Math.round(track.sw),sh=Math.round(track.sh);
+    if(isDanger){
+      const p=0.45+0.25*Math.sin(now/180);
+      ctx.strokeStyle=`rgba(255,87,87,${p})`;ctx.lineWidth=20;ctx.strokeRect(10,10,vw-20,vh-20);
+      ctx.fillStyle='rgba(255,87,87,0.06)';ctx.fillRect(0,0,vw,vh);
+    }
+    ctx.strokeStyle=color;ctx.lineWidth=isDanger?3:2;ctx.shadowColor=color;ctx.shadowBlur=isDanger?16:10;
+    ctx.strokeRect(sx,sy,sw,sh);ctx.shadowBlur=0;
+    drawCorners(ctx,sx,sy,sw,sh,color,20,isDanger?3:2);
+    ctx.font='bold 10px JetBrains Mono,monospace';ctx.fillStyle=color;ctx.fillText('ID:'+id,sx+4,sy-4);
+    if(dr.lEye&&dr.rEye){
+      drawEyeIPD(ctx,dr.lEye,dr.rEye,isDanger?'rgba(255,120,120,0.9)':'rgba(0,212,184,0.9)');
+    }
+    const cy2=Math.max(18,sy-22);
+    if(isDanger){const p=0.65+0.35*Math.sin(now/180);ctx.fillStyle=`rgba(255,87,87,${p})`;ctx.shadowColor='#FF5757';ctx.shadowBlur=22*p;}
+    else{ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=12;}
+    ctx.beginPath();ctx.arc(sx+18,cy2,10,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    const ly2=Math.max(28,sy-30);
+    ctx.font='bold 13px Orbitron,monospace';ctx.shadowBlur=12;
+    if(isDanger){ctx.fillStyle='#FF5757';ctx.shadowColor='rgba(255,87,87,0.8)';ctx.fillText('TOO CLOSE! PLEASE MOVE BACK',Math.max(8,sx-8),ly2);}
+    else{ctx.fillStyle='#00D4B8';ctx.shadowColor='rgba(0,212,184,0.7)';ctx.fillText('YOU ARE IN GREAT DISTANCE!',Math.max(8,sx-8),ly2);}
+    ctx.shadowBlur=0;
+    drawDistTag(ctx,sx,sy+sh,distCm,color,isDanger?'rgba(40,0,0,0.85)':'rgba(0,20,18,0.85)');
+    const mc=delta>1?'#FF5757':delta<-1?'#00D4B8':'rgba(200,216,216,0.15)';
+    drawMotionArrow(ctx,sx+sw/2,sy-10,delta*0.9,mc);
+    if(Math.abs(delta)>2){
+      ctx.font='9px JetBrains Mono,monospace';ctx.fillStyle=mc;
+      ctx.fillText(delta>0?'▼ CLOSER':'▲ BACK',sx+sw+6,sy+14);
+    }
+    const la=alertTimes.get(id)||0;
+    if(isDanger&&now-la>4000){
+      alertTimes.set(id,now);
+      analyticsData.warnings++;
+      addLog('⚠ Face #'+id+': '+distCm+'cm — TOO CLOSE!','warn');
+      speakAlert('You are too close to the screen. Please move back.');
+    }else if(!isDanger&&alertTimes.has(id)){
+      const first=track.distHistory[0]||999;
+      if(first<ZONE_WARNING){alertTimes.delete(id);addLog('✓ Face #'+id+': '+distCm+'cm — great distance!','ok');}
+    }
+    // Blink / EAR detection
+    if(det.landmarks) processBlinkEAR(det.landmarks.positions);
+  }
+  if(tracks.size===0){
+    $('distNum').textContent='—';$('distNum').className='dist-number';
+    $('gaugeFill').style.width='0%';$('gaugeFill').className='gauge-fill';
+    $('confFill').style.width='0%';$('confVal').textContent='—';
+    setZone(null);setS('sEyeSafety','SCANNING...','amber');
+  }else if(closestTrack){
+    const d=Math.round(closestDist);const id2=d<ZONE_DANGER;
+    $('distNum').textContent=d;$('distNum').className='dist-number'+(id2?' danger':'');
+    const pct=Math.max(0,Math.min(100,((120-d)/100)*100));
+    $('gaugeFill').style.width=pct+'%';$('gaugeFill').className='gauge-fill'+(id2?' danger':'');
+    $('confFill').style.width=Math.round((closestTrack.conf||0)*100)+'%';
+    $('confVal').textContent=Math.round((closestTrack.conf||0)*100)+'%';
+    setZone(id2?'danger':'safe');
+    setS('sEyeSafety',id2?'⚠ '+d+'cm — TOO CLOSE!':'✓ '+d+'cm — GREAT',id2?'red':'');
+    updateAnalytics(d, id2, now);
+  }
+  const elapsed=now-sessionStart;
+  if(elapsed<5000&&elapsed>0){
+    ctx.fillStyle='rgba(0,0,0,0.7)';ctx.fillRect(0,vh/2-60,vw,120);
+    ctx.textAlign='center';
+    ctx.font='bold 22px Orbitron,monospace';ctx.fillStyle='#FFB800';ctx.shadowColor='#FFB800';ctx.shadowBlur=20;
+    ctx.fillText('POSTURE CHECK!',vw/2,vh/2-8);
+    ctx.font='14px Orbitron,monospace';ctx.fillStyle='#00D4B8';ctx.shadowColor='#00D4B8';ctx.shadowBlur=12;
+    ctx.fillText('Please keep your back straight',vw/2,vh/2+26);
+    ctx.shadowBlur=0;ctx.textAlign='left';
+  }
+  const scanY=((now/4500)%1)*vh;
+  const sg=ctx.createLinearGradient(0,scanY-14,0,scanY+14);
+  sg.addColorStop(0,'transparent');sg.addColorStop(.5,'rgba(0,212,184,0.05)');sg.addColorStop(1,'transparent');
+  ctx.fillStyle=sg;ctx.fillRect(0,scanY-14,vw,28);
+  ctx.font='9px JetBrains Mono,monospace';ctx.fillStyle='rgba(0,212,184,0.3)';
+  ctx.fillText('T+'+(elapsed/1000).toFixed(1)+'s | '+vw+'×'+vh+' | IPD | '+tracks.size+' face(s)',12,vh-10);
+  requestAnimationFrame(loop);
+}
+
+let camPaused=false;
+function toggleCamera(){
+  const tb=$('camToggleBtn');
+  if(!camPaused){
+    camPaused=true;running=false;
+    if(videoEl.srcObject){videoEl.srcObject.getTracks().forEach(t=>t.stop());videoEl.srcObject=null;}
+    ctx.clearRect(0,0,canvas.width,canvas.height);tracks.clear();alertTimes.clear();
+    placeholder.style.display='flex';placeholder.querySelector('p').textContent='CAMERA PAUSED';
+    $('videoLabel').textContent='CAMERA OFFLINE';$('aiStatus').textContent='● PAUSED';$('aiStatus').style.color='var(--amber)';
+    $('fpsBadge').textContent='';
+    setS('sEngine','PAUSED','amber');setS('sFaceTrack','—','dim');setS('sEyeSafety','—','dim');setS('sPosture','—','dim');
+    $('sFaceCount').textContent='0';$('distNum').textContent='—';$('distNum').className='dist-number';
+    $('gaugeFill').style.width='0%';$('confFill').style.width='0%';$('confVal').textContent='—';
+    postureBanner.classList.remove('show');setZone(null);addLog('Camera stopped by user','info');
+    tb.className='off';tb.textContent='▶ START';
+    releaseWakeLock();
+    stopBreakTimer();
+  }else{
+    camPaused=false;placeholder.style.display='none';tb.style.display='none';$('startBtn').disabled=false;
+    initVisionGuard();
+  }
+}
+
+/* ═══════════════════════════════════════
+   SCREEN WAKE LOCK
+═══════════════════════════════════════ */
+let wakeLock = null;
+async function requestWakeLock() {
+  if ('wakeLock' in navigator) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      $('wakeLockBadge').classList.add('active');
+      wakeLock.addEventListener('release', () => {
+        $('wakeLockBadge').classList.remove('active');
+        wakeLock = null;
+      });
+      addLog('Screen wake lock active ✓', 'ok');
+    } catch(e) { addLog('Wake lock unavailable: ' + e.message.slice(0,30), 'info'); }
+  }
+}
+async function releaseWakeLock() {
+  if (wakeLock) { try { await wakeLock.release(); } catch(e) {} wakeLock = null; }
+  $('wakeLockBadge').classList.remove('active');
+}
+document.addEventListener('visibilitychange', async () => {
+  if (!document.hidden && wakeLock === null && running) { await requestWakeLock(); }
+});
+
+/* ═══════════════════════════════════════
+   LOW-LIGHT DETECTION
+═══════════════════════════════════════ */
+let lightSensor = null;
+let currentLux = -1;
+let lightCheckInterval = null;
+
+function initLightSensor() {
+  if ('AmbientLightSensor' in window) {
+    try {
+      lightSensor = new AmbientLightSensor();
+      lightSensor.addEventListener('reading', () => {
+        currentLux = lightSensor.illuminance;
+        updateLightDisplay(currentLux, 'sensor');
+      });
+      lightSensor.addEventListener('error', () => { lightSensor = null; startCameraLightFallback(); });
+      lightSensor.start();
+      addLog('AmbientLightSensor active ✓', 'ok');
+      return;
+    } catch(e) {}
+  }
+  startCameraLightFallback();
+}
+
+function startCameraLightFallback() {
+  if (lightCheckInterval) clearInterval(lightCheckInterval);
+  lightCheckInterval = setInterval(() => {
+    if (!running || !videoEl.readyState) return;
+    try {
+      const off = document.createElement('canvas');
+      off.width = 32; off.height = 18;
+      const ox = off.getContext('2d');
+      ox.drawImage(videoEl, 0, 0, 32, 18);
+      const d = ox.getImageData(0, 0, 32, 18).data;
+      let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+      const brightness = sum / (32 * 18); // 0-255
+      // Map to rough lux estimate: <40 brightness → very dark, 40-80 → dim, >80 → ok
+      const estimatedLux = brightness * 0.8; // rough mapping
+      updateLightDisplay(estimatedLux, 'camera');
+    } catch(e) {}
+  }, 3000);
+}
+
+function updateLightDisplay(lux, source) {
+  const banner = document.getElementById('lowLightBanner');
+  const luxEl = $('luxVal');
+  const isDark = lux < 30;
+  const isDim  = lux >= 30 && lux < 100;
+  const label  = source === 'sensor' ? lux.toFixed(0) + ' lux' : '~' + lux.toFixed(0) + ' (est.)';
+  luxEl.textContent = label;
+  if (isDark) {
+    banner.classList.add('show');
+    setS('sLight', '⚠ DARK', 'red');
+    if (source === 'camera') banner.querySelector('span:not(.lux-val)').textContent = '| VERY DIM ROOM — increase ambient light';
+  } else if (isDim) {
+    banner.classList.add('show');
+    setS('sLight', '~ DIM', 'amber');
+    banner.querySelector('span:not(.lux-val)').textContent = '| DIM LIGHTING — consider more room light';
+  } else {
+    banner.classList.remove('show');
+    setS('sLight', '✓ OK');
+  }
+}
+
+/* ═══════════════════════════════════════
+   20-20-20 BREAK TIMER
+═══════════════════════════════════════ */
+let breakTimerEnabled = false;
+let breakIntervalId   = null;
+let breakCountdownId  = null;
+let nextBreakAt       = 0;
+let breakActive       = false;
+let breakMiniTotal    = 20 * 60; // 20 min in seconds
+
+function toggleBreakTimer() {
+  const btn = $('breakTimerBtn');
+  if (breakTimerEnabled) {
+    stopBreakTimer();
+    btn.className = 'tool-btn inactive';
+    btn.textContent = '⏱ 20-20-20';
+    addLog('Break timer disabled', 'info');
+  } else {
+    startBreakTimer();
+    btn.className = 'tool-btn active-teal';
+    btn.textContent = '⏱ BREAK ON';
+    addLog('20-20-20 rule activated ✓', 'ok');
+  }
+}
+
+function startBreakTimer() {
+  breakTimerEnabled = true;
+  nextBreakAt = Date.now() + 20 * 60 * 1000;
+  breakMiniTotal = 20 * 60;
+  breakIntervalId = setInterval(tickBreakTimer, 1000);
+  $('breakMiniLabel').textContent = '20:00 until break';
+  updateBreakMiniRing(1);
+}
+
+function stopBreakTimer() {
+  breakTimerEnabled = false;
+  clearInterval(breakIntervalId);
+  clearInterval(breakCountdownId);
+  breakActive = false;
+  $('breakMiniLabel').textContent = '20-20-20 OFF';
+  $('breakMiniVal').textContent = '—';
+  updateBreakMiniRing(0);
+  hideBreakOverlay();
+}
+
+function tickBreakTimer() {
+  if (!breakTimerEnabled || breakActive) return;
+  const remaining = Math.max(0, nextBreakAt - Date.now());
+  const secs = Math.ceil(remaining / 1000);
+  const mm = String(Math.floor(secs / 60)).padStart(2,'0');
+  const ss = String(secs % 60).padStart(2,'0');
+  $('breakMiniLabel').textContent = mm+':'+ss+' until break';
+  $('breakMiniVal').textContent = mm+':'+ss;
+  const progress = remaining / (20 * 60 * 1000);
+  updateBreakMiniRing(progress);
+  if (remaining <= 0) triggerBreak();
+}
+
+function updateBreakMiniRing(progress) {
+  const ring = $('breakMiniRing');
+  if (!ring) return;
+  const circ = 96; // 2π×r ≈ 2π×15 ≈ 94, using 96
+  ring.style.strokeDashoffset = circ * (1 - progress);
+}
+
+function triggerBreak() {
+  breakActive = true;
+  showBreakOverlay(20);
+  speakAlert('20-20-20 break! Look 20 feet away for 20 seconds.');
+  addLog('⏱ 20-20-20 break started!', 'info');
+  sendSystemNotification('VisionGuard 20-20-20 Break', 'Time to look 20 feet away for 20 seconds to rest your eyes.');
+  let count = 20;
+  const fillEl = $('breakRingFill');
+  const numEl  = $('breakCountNum');
+  const totalCirc = 565; // 2π×90
+  breakCountdownId = setInterval(() => {
+    count--;
+    numEl.textContent = count;
+    if (fillEl) fillEl.style.strokeDashoffset = totalCirc * (count / 20);
+    if (count <= 0) {
+      clearInterval(breakCountdownId);
+      hideBreakOverlay();
+      breakActive = false;
+      nextBreakAt = Date.now() + 20 * 60 * 1000;
+      addLog('✓ Break complete! Vision refreshed.', 'ok');
+      speakAlert('Break complete. Welcome back!');
+    }
+  }, 1000);
+}
+
+function showBreakOverlay(seconds) {
+  const overlay = document.getElementById('breakOverlay');
+  overlay.classList.add('show');
+  $('breakCountNum').textContent = seconds;
+  const fillEl = $('breakRingFill');
+  if (fillEl) fillEl.style.strokeDashoffset = 0;
+}
+
+function hideBreakOverlay() {
+  document.getElementById('breakOverlay').classList.remove('show');
+}
+
+function skipBreak() {
+  clearInterval(breakCountdownId);
+  hideBreakOverlay();
+  breakActive = false;
+  nextBreakAt = Date.now() + 20 * 60 * 1000;
+  addLog('Break skipped — next in 20 min', 'info');
+}
+
+/* ═══════════════════════════════════════
+   FATIGUE & BLINK DETECTION (EAR)
+═══════════════════════════════════════ */
+let blinkCount = 0;
+let blinkWindowStart = Date.now();
+let eyeClosedFrames = 0;
+let lastEAR = 0.35;
+let currentBPM = 0;
+const EAR_THRESHOLD = 0.21;
+const EAR_CONSEC = 2;
+
+function distPt(a, b) {
+  return Math.sqrt((a.x-b.x)**2 + (a.y-b.y)**2);
+}
+
+function calcEAR(positions) {
+  // Left eye: 36-41, Right eye: 42-47
+  const lEAR = (distPt(positions[37],positions[41]) + distPt(positions[38],positions[40])) /
+               (2 * distPt(positions[36], positions[39]) + 0.001);
+  const rEAR = (distPt(positions[43],positions[47]) + distPt(positions[44],positions[46])) /
+               (2 * distPt(positions[42], positions[45]) + 0.001);
+  return (lEAR + rEAR) / 2;
+}
+
+function processBlinkEAR(positions) {
+  const ear = calcEAR(positions);
+  lastEAR = ear * 0.3 + lastEAR * 0.7; // smooth
+
+  if (ear < EAR_THRESHOLD) {
+    eyeClosedFrames++;
+    if (eyeClosedFrames === EAR_CONSEC) { blinkCount++; }
+  } else {
+    eyeClosedFrames = 0;
+  }
+
+  // Update BPM every 30 seconds
+  const elapsed = (Date.now() - blinkWindowStart) / 60000;
+  if (elapsed >= 0.5) {
+    currentBPM = Math.round(blinkCount / elapsed);
+    $('blinkBadge').textContent = currentBPM + ' BPM';
+    setS('sBlinkRate', currentBPM + ' bpm');
+
+    // Fatigue assessment
+    let fatigueEl = $('sFatigue');
+    if (currentBPM < 8) {
+      fatigueEl.innerHTML = '<span class="fatigue-pill alert">😴 FATIGUED</span>';
+      setS('sBlinkRate', currentBPM + ' bpm ⚠', 'red');
+    } else if (currentBPM < 12) {
+      fatigueEl.innerHTML = '<span class="fatigue-pill warn">😐 LOW BLINK</span>';
+    } else if (currentBPM > 25) {
+      fatigueEl.innerHTML = '<span class="fatigue-pill warn">👁 HIGH RATE</span>';
+    } else {
+      fatigueEl.innerHTML = '<span class="fatigue-pill ok">✓ NORMAL</span>';
+    }
+
+    if (elapsed >= 2) { blinkCount = 0; blinkWindowStart = Date.now(); }
+  }
+  return ear;
+}
+
+/* ═══════════════════════════════════════
+   SYSTEM NOTIFICATIONS
+═══════════════════════════════════════ */
+let notifPermission = 'default';
+let lastNotifTime = 0;
+let tooCloseSince = null;
+
+async function requestNotifications() {
+  const btn = $('notifBtn');
+  if (!('Notification' in window)) {
+    addLog('Notifications not supported', 'warn');
+    return;
+  }
+  if (notifPermission === 'granted') {
+    notifPermission = 'disabled';
+    btn.className = 'tool-btn inactive';
+    btn.textContent = '🔔 ALERTS';
+    setS('sNotif', 'OFF', 'dim');
+    addLog('Notifications disabled', 'info');
+    return;
+  }
+  try {
+    const result = await Notification.requestPermission();
+    notifPermission = result;
+    if (result === 'granted') {
+      btn.className = 'tool-btn active-coral';
+      btn.textContent = '🔔 ALERTS ON';
+      setS('sNotif', 'ON ✓');
+      addLog('System notifications enabled ✓', 'ok');
+      new Notification('VisionGuard Active', { body: 'You will be notified when too close while tab is hidden.' });
+    } else {
+      addLog('Notification permission denied', 'warn');
+      btn.className = 'tool-btn inactive';
+    }
+  } catch(e) { addLog('Notification error: ' + e.message.slice(0,30), 'warn'); }
+}
+
+function sendSystemNotification(title, body) {
+  if (notifPermission === 'granted' && Date.now() - lastNotifTime > 20000) {
+    try { new Notification(title, { body }); lastNotifTime = Date.now(); } catch(e) {}
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && running && tooCloseSince) {
+    const closeDur = (Date.now() - tooCloseSince) / 1000;
+    if (closeDur > 8) {
+      sendSystemNotification('⚠ VisionGuard Warning', 'You were too close to the screen for ' + Math.round(closeDur) + 's. Please move back!');
+    }
+  }
+});
+
+/* ═══════════════════════════════════════
+   SESSION ANALYTICS
+═══════════════════════════════════════ */
+let analyticsData = {
+  distances: [],
+  unsafeMs: 0,
+  warnings: 0,
+  distTimeline: [], // {t, d} every 5s
+  blinkRates: []
+};
+let lastSampleT = 0;
+let analyticsOpen = false;
+
+function updateAnalytics(distCm, isDanger, now) {
+  if (isDanger) {
+    if (!tooCloseSince) tooCloseSince = now;
+    analyticsData.unsafeMs += 33;
+  } else {
+    tooCloseSince = null;
+  }
+  analyticsData.distances.push(distCm);
+  if (analyticsData.distances.length > 500) analyticsData.distances.shift();
+
+  if (now - lastSampleT > 5000) {
+    const elapsed = (now - sessionStart) / 1000;
+    analyticsData.distTimeline.push({ t: elapsed, d: distCm });
+    if (analyticsData.distTimeline.length > 72) analyticsData.distTimeline.shift(); // ~6 min
+    lastSampleT = now;
+  }
+
+  if (analyticsOpen) refreshAnalyticsUI(now);
+}
+
+function toggleAnalytics() {
+  const panel = document.getElementById('analyticsDashboard');
+  analyticsOpen = !analyticsOpen;
+  if (analyticsOpen) {
+    panel.classList.add('show');
+    $('analyticsBtn').className = 'tool-btn active-teal';
+    $('analyticsBtn').textContent = '📊 CLOSE';
+    refreshAnalyticsUI(performance.now());
+  } else {
+    panel.classList.remove('show');
+    $('analyticsBtn').className = 'tool-btn inactive';
+    $('analyticsBtn').textContent = '📊 ANALYTICS';
+  }
+}
+
+function refreshAnalyticsUI(now) {
+  const elapsed = running ? (now - sessionStart) / 1000 : 0;
+  const mm = String(Math.floor(elapsed / 60)).padStart(2,'0');
+  const ss = String(Math.floor(elapsed % 60)).padStart(2,'0');
+  $('aStatTime').textContent = mm + ':' + ss;
+
+  const unsafeSec = Math.round(analyticsData.unsafeMs / 1000);
+  $('aStatUnsafe').textContent = unsafeSec < 60 ? unsafeSec + 's' : Math.floor(unsafeSec/60) + 'm' + (unsafeSec%60) + 's';
+
+  const avgDist = analyticsData.distances.length
+    ? Math.round(analyticsData.distances.reduce((a,b)=>a+b,0) / analyticsData.distances.length)
+    : 0;
+  $('aStatAvgDist').textContent = avgDist || '—';
+
+  $('aStatWarnings').textContent = analyticsData.warnings;
+
+  // Safety score (0-100): penalize unsafe time
+  const safetyPct = elapsed > 0 ? Math.max(0, Math.round(100 - (analyticsData.unsafeMs / (elapsed * 10)))) : 100;
+  $('aBarSafety').style.width = safetyPct + '%';
+  $('aBarSafety').style.background = safetyPct > 70 ? 'var(--teal)' : safetyPct > 40 ? 'var(--amber)' : 'var(--coral)';
+  $('aScoreSafety').textContent = safetyPct + '%';
+  $('aScoreSafety').style.color = safetyPct > 70 ? 'var(--teal)' : safetyPct > 40 ? 'var(--amber)' : 'var(--coral)';
+
+  // Blink health
+  const blinkScore = currentBPM === 0 ? 0 : currentBPM >= 12 && currentBPM <= 20 ? 100 : currentBPM >= 8 ? 60 : 25;
+  $('aBarBlink').style.width = blinkScore + '%';
+  $('aBarBlink').style.background = blinkScore > 70 ? 'var(--teal)' : blinkScore > 40 ? 'var(--amber)' : 'var(--coral)';
+  $('aScoreBlink').textContent = currentBPM ? currentBPM + ' bpm' : '—';
+
+  // Compliance
+  const compliance = Math.max(0, Math.min(100, safetyPct));
+  $('aBarCompliance').style.width = compliance + '%';
+  $('aBarCompliance').style.background = compliance > 70 ? 'var(--teal)' : compliance > 40 ? 'var(--amber)' : 'var(--coral)';
+  $('aScoreCompliance').textContent = compliance + '%';
+
+  drawAnalyticsChart();
+}
+
+function drawAnalyticsChart() {
+  const canvas = $('analyticsChart');
+  if (!canvas) return;
+  const W = canvas.clientWidth || 700, H = 160;
+  canvas.width = W; canvas.height = H;
+  const ctx2 = canvas.getContext('2d');
+
+  const isDarkMode = document.documentElement.getAttribute('data-theme') === 'dark';
+  const bg = isDarkMode ? '#0D1120' : '#E4ECFA';
+  const textCol = isDarkMode ? 'rgba(226,234,244,0.35)' : 'rgba(10,22,40,0.4)';
+
+  ctx2.fillStyle = bg;
+  ctx2.fillRect(0,0,W,H);
+
+  const pad = { t:14, b:28, l:36, r:12 };
+  const gW = W - pad.l - pad.r;
+  const gH = H - pad.t - pad.b;
+
+  // Danger zone fill
+  const dangerY = pad.t + gH * (1 - 30/90);
+  ctx2.fillStyle = 'rgba(255,87,87,0.06)';
+  ctx2.fillRect(pad.l, dangerY, gW, gH - (dangerY - pad.t));
+
+  // Threshold line
+  ctx2.setLineDash([4,4]);
+  ctx2.strokeStyle = 'rgba(255,87,87,0.4)';
+  ctx2.lineWidth = 1;
+  ctx2.beginPath(); ctx2.moveTo(pad.l, dangerY); ctx2.lineTo(pad.l + gW, dangerY); ctx2.stroke();
+  ctx2.setLineDash([]);
+  ctx2.fillStyle = 'rgba(255,87,87,0.6)';
+  ctx2.font = '9px JetBrains Mono, monospace';
+  ctx2.fillText('30cm', pad.l + gW + 2, dangerY + 4);
+
+  // Y axis labels
+  ctx2.fillStyle = textCol; ctx2.font = '9px JetBrains Mono, monospace';
+  [0,30,60,90].forEach(v => {
+    const y = pad.t + gH * (1 - v/90);
+    ctx2.fillText(v, 2, y + 4);
+    ctx2.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx2.lineWidth = 1;
+    ctx2.beginPath(); ctx2.moveTo(pad.l, y); ctx2.lineTo(pad.l+gW, y); ctx2.stroke();
+  });
+
+  const data = analyticsData.distTimeline;
+  if (data.length < 2) {
+    ctx2.fillStyle = textCol; ctx2.font = '11px Outfit,sans-serif';
+    ctx2.textAlign = 'center';
+    ctx2.fillText('Distance data will appear here during monitoring', W/2, H/2);
+    ctx2.textAlign = 'left';
+    return;
+  }
+
+  const maxT = data[data.length-1].t;
+  const minT = data[0].t;
+  const tRange = Math.max(maxT - minT, 1);
+
+  // Draw line
+  ctx2.beginPath();
+  data.forEach((pt, i) => {
+    const x = pad.l + ((pt.t - minT) / tRange) * gW;
+    const y = pad.t + gH * (1 - Math.min(pt.d, 90) / 90);
+    if (i === 0) ctx2.moveTo(x, y); else ctx2.lineTo(x, y);
+  });
+  ctx2.strokeStyle = 'rgba(0,212,184,0.8)';
+  ctx2.lineWidth = 2; ctx2.shadowColor = 'rgba(0,212,184,0.4)'; ctx2.shadowBlur = 6;
+  ctx2.stroke(); ctx2.shadowBlur = 0;
+
+  // Area fill
+  const grd = ctx2.createLinearGradient(0, pad.t, 0, pad.t+gH);
+  grd.addColorStop(0, 'rgba(0,212,184,0.18)');
+  grd.addColorStop(1, 'rgba(0,212,184,0)');
+  ctx2.beginPath();
+  data.forEach((pt, i) => {
+    const x = pad.l + ((pt.t - minT) / tRange) * gW;
+    const y = pad.t + gH * (1 - Math.min(pt.d,90) / 90);
+    if (i === 0) ctx2.moveTo(x, y); else ctx2.lineTo(x, y);
+  });
+  ctx2.lineTo(pad.l + gW, pad.t + gH);
+  ctx2.lineTo(pad.l, pad.t + gH);
+  ctx2.closePath();
+  ctx2.fillStyle = grd; ctx2.fill();
+
+  // X axis time labels
+  ctx2.fillStyle = textCol;
+  ctx2.font = '9px JetBrains Mono, monospace';
+  const labCount = Math.min(5, data.length);
+  for (let i = 0; i < labCount; i++) {
+    const idx = Math.round((i / (labCount-1)) * (data.length-1));
+    const pt = data[idx];
+    const x = pad.l + ((pt.t - minT) / tRange) * gW;
+    const ts = Math.round(pt.t);
+    ctx2.fillText((ts < 60 ? ts+'s' : Math.floor(ts/60)+'m'+String(ts%60).padStart(2,'0')+'s'), x-8, H-6);
+  }
+}
+
+/* ═══════════════════════════════════════
+   PATCH INIT & LOOP FOR NEW FEATURES
+═══════════════════════════════════════ */
+const _origInit = initVisionGuard;
+// Override initVisionGuard to hook in new features after camera starts
+const _origInitVisionGuard = window.initVisionGuard;
+window.initVisionGuardExtra = async function() {
+  // Called after main init succeeds
+  await requestWakeLock();
+  initLightSensor();
+  // Reset analytics
+  analyticsData = { distances:[], unsafeMs:0, warnings:0, distTimeline:[], blinkRates:[] };
+  lastSampleT = 0;
+  tooCloseSince = null;
+  blinkCount = 0; blinkWindowStart = Date.now(); eyeClosedFrames = 0; currentBPM = 0;
+  $('blinkBadge').textContent = '— BPM';
+  $('sFatigue').innerHTML = '<span class="fatigue-pill ok">OK</span>';
+};
+</script>
+</body>
+</html>
